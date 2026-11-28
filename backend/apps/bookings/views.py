@@ -65,7 +65,7 @@ class PassengerBookingCreateView(APIView):
         try:
             with transaction.atomic():
                 journey = get_object_or_404(
-                    Journey.objects.select_for_update().select_related(
+                    Journey.objects.select_for_update(of=("self",)).select_related(
                         "driver", "vehicle", "driver__driver_profile"
                     ),
                     pk=journey_id,
