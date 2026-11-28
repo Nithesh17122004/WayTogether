@@ -326,3 +326,34 @@ RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
 ADMIN_DATABASE_CLEANUP_ENABLED = _env_bool("ADMIN_DATABASE_CLEANUP_ENABLED", False)
 FINANCE_SANDBOX_ENABLED = False
 LIVE_PAYMENTS_ENABLED = False
+
+# Write uncaught Django request exceptions to Render's application logs.
+# Keep DEBUG disabled in production; this logs server-side tracebacks only.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{asctime} {levelname} {name} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "django": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": True,
+        },
+    },
+}
