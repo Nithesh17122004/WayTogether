@@ -313,8 +313,11 @@ class JourneyPublishView(APIView):
                 and journey.departure_time <= timezone.localtime().time().replace(tzinfo=None)
             ):
                 return Response({"detail": "This departure time has already passed. Update the draft to a future departure time."}, status=400)
-            if not journey.independently_planned or not journey.expenses_only:
-                return Response({"detail": "The journey must meet WayTogether's independent journey and expense-sharing rules."}, status=400)
+            from django.conf import settings as django_settings
+            if not journey.independently_planned or (
+                not journey.expenses_only and not getattr(django_settings, "BOOKING_TEST_MODE_ENABLED", False)
+            ):
+                return Response({"detail": "Confirm that this journey is independently planned and meets the active sharing rules."}, status=400)
             if journey.driver_amount_per_passenger <= Decimal("0.00"):
                 return Response({"detail": "Enter the driver amount per passenger before publishing."}, status=400)
 
