@@ -69,8 +69,11 @@ def confirm_booking_completion(*, booking_id, user):
         raise PermissionDenied("Only the driver or booked passenger can confirm completion.")
     if booking.status != Booking.Status.CONFIRMED:
         raise ValidationError({"booking": "Only confirmed bookings can be completed."})
-    if not booking.payments.filter(status=BookingTestPayment.Status.SUCCEEDED).exists():
-        raise ValidationError({"payment": "A successful test payment is required first."})
+    from .models import BookingRazorpayPayment
+    has_captured_payment = BookingRazorpayPayment.objects.filter(booking=booking, status=BookingRazorpayPayment.Status.CAPTURED).exists()
+    has_legacy_test_payment = booking.payments.filter(status=BookingTestPayment.Status.SUCCEEDED).exists()
+    if not (has_captured_payment or has_legacy_test_payment):
+        raise ValidationError({"payment": "A verified captured payment is required before ride completion."})
     departure = timezone.make_aware(datetime.combine(booking.journey.travel_date, booking.journey.departure_time), timezone.get_current_timezone())
     if timezone.now() < departure:
         raise ValidationError({"journey": "Completion can only be confirmed after scheduled departure."})
