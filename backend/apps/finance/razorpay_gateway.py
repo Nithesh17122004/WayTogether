@@ -129,3 +129,38 @@ def verify_and_capture_payment(*, local_payment, gateway_payment_id, signature):
         "payment_id", "status", "failure_reason", "completed_at", "updated_at"
     ])
     return local_payment
+
+
+def create_booking_order(*, booking, amount):
+    _credentials()
+    amount_paise = int((Decimal(amount) * 100).to_integral_exact())
+    if amount_paise <= 0:
+        raise RazorpayGatewayError("The booking amount must be greater than zero.")
+    receipt = f"WTB{booking.pk}-{secrets.token_hex(8)}"
+    order = _request("POST", "/orders", payload={"amount": amount_paise, "currency": "INR", "receipt": receipt, "notes": {"waytogether_booking_id": str(booking.pk)}})
+    if not order.get("id") or int(order.get("amount", -1)) != amount_paise or order.get("currency") != "INR":
+        raise RazorpayGatewayError("Razorpay returned an order that does not match this booking.")
+    return order
+
+
+def verify_and_capture_booking_payment(*, local_payment, gateway_payment_id, signature):
+    if local_payment.status == "captured":
+        return local_payment
+    if not verify_checkout_signature(order_id=local_payment.order_id, payment_id=gateway_payment_id, signature=signature):
+        raise RazorpayGatewayError("Razorpay payment signature verification failed.")
+    gateway_payment = fetch_payment(gateway_payment_id)
+    expected_paise = int((Decimal(local_payment.amount) * 100).to_integral_exact())
+    if gateway_payment.get("order_id") != local_payment.order_id or int(gateway_payment.get("amount", -1)) != expected_paise or gateway_payment.get("currency") != local_payment.currency:
+        raise RazorpayGatewayError("The Razorpay payment does not match this booking.")
+    provider_status = gateway_payment.get("status")
+    if provider_status == "authorized":
+        gateway_payment = capture_payment(gateway_payment_id, expected_paise, local_payment.currency)
+        provider_status = gateway_payment.get("status")
+    if provider_status != "captured":
+        raise RazorpayGatewayError("Razorpay has not confirmed a captured payment. Retry after checking Test Mode status.")
+    local_payment.payment_id = gateway_payment_id
+    local_payment.status = "captured"
+    local_payment.failure_reason = ""
+    local_payment.completed_at = timezone.now()
+    local_payment.save(update_fields=["payment_id", "status", "failure_reason", "completed_at", "updated_at"])
+    return local_payment
