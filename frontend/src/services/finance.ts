@@ -253,3 +253,25 @@ export async function getDriverTestPayouts() {
     upi_id_snapshot:string;status:string;test_mode:true;note:string;
   }>>("/finance/payouts/test-ledger/",{},true);
 }
+
+ 
+export async function createBookingRazorpayOrder(bookingId:number) {
+  return apiRequest<{
+    detail:string;key_id:string;order:{id:string;amount:number;currency:string};
+    customer:{name:string;email:string};payment_id:number;amount_inr:string;
+  }>("/finance/bookings/"+bookingId+"/razorpay-order/",{method:"POST",body:JSON.stringify({})},true);
+}
+
+export async function verifyBookingRazorpayPayment(bookingId:number,payment:RazorpayCheckoutResponse) {
+  return apiRequest<{detail:string;payment_status:"captured"}>(
+    "/finance/bookings/"+bookingId+"/razorpay-verify/",
+    {method:"POST",body:JSON.stringify(payment)},true,
+  );
+}
+
+export async function markBookingRazorpayPaymentFailed(bookingId:number,reason:string) {
+  return apiRequest<{detail:string}>(
+    "/finance/bookings/"+bookingId+"/razorpay-failed/",
+    {method:"POST",body:JSON.stringify({failure_reason:reason})},true,
+  );
+}
