@@ -8,7 +8,7 @@ import {
   approveBooking, cancelBooking, declineBooking, getDriverBookingRequests,
   getMyBookings, type BookingRecord, type BookingStatus,
 } from "../services/bookings";
-import { createBookingTestPayment, completeBookingTestPayment, confirmBookingTestCompletion, getDriverTestPayouts } from "../services/finance";
+import { confirmBookingTestCompletion, getDriverTestPayouts, createBookingRazorpayOrder, verifyBookingRazorpayPayment, markBookingRazorpayPaymentFailed, launchRazorpayCheckout } from "../services/finance";
 
 const statusTitle:Record<BookingStatus,string> = {
   pending:"Awaiting driver response",
@@ -45,16 +45,28 @@ export function PassengerBookingsContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[]);
-  const payTest=async(booking:BookingRecord)=>{
+  const payBooking=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
-      const created=await createBookingTestPayment(booking.id);
-      setNotice(`Test checkout: driver ₹${created.payment.driver_amount} + platform ₹${created.payment.platform_fee} = ₹${created.payment.amount}. No money is collected.`);
-      const completed=await completeBookingTestPayment(booking.id,"succeeded");
-      setNotice(completed.detail);
-      load();
-    }catch(err){setError(err instanceof Error?err.message:"Test payment could not be completed.");}
-    finally{setBusyId(null);}
+      const checkout=await createBookingRazorpayOrder(booking.id);
+      await launchRazorpayCheckout({
+        keyId:checkout.key_id,orderId:checkout.order.id,amount:checkout.order.amount,
+        currency:checkout.order.currency,customerName:checkout.customer.name,
+        customerEmail:checkout.customer.email,
+        onSuccess:async response=>{
+          try{
+            const verified=await verifyBookingRazorpayPayment(booking.id,response);
+            setNotice(verified.detail);load();
+          }catch(err){setError(err instanceof Error?err.message:"Payment verification failed. Contact support before retrying.");}
+          finally{setBusyId(null);}
+        },
+        onFailure:async reason=>{
+          try{await markBookingRazorpayPaymentFailed(booking.id,reason);}catch{/* keep original checkout error */}
+          setError(reason);setBusyId(null);load();
+        },
+        onDismiss:()=>{setNotice("Checkout closed. No payment was confirmed; you can retry.");setBusyId(null);load();},
+      });
+    }catch(err){setError(err instanceof Error?err.message:"Razorpay checkout could not be started.");setBusyId(null);}
   };
   const confirmRide=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
@@ -85,18 +97,18 @@ export function PassengerBookingsContent() {
         <div className="wt-booking-meta"><span><CalendarDays size={13}/>{dateLabel(booking.travel_date)}</span><span><Clock3 size={13}/>{booking.departure_time.slice(0,5)}</span><span><Users size={13}/>{booking.seats_requested} seat(s)</span></div>
         <div className="wt-booking-details"><span>Driver <b>{booking.driver_name}</b></span><span>Vehicle <b>{booking.vehicle_name}</b></span></div>
         {booking.contact_details_released&&booking.driver_phone&&<div className="wt-verification-intro"><ShieldCheck/><div><b>Driver contact details</b><small><a href={"tel:"+booking.driver_phone}>{booking.driver_phone}</a> · shared after verified payment</small></div></div>}
-        {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Phone numbers remain private until this confirmed booking has a successful, verified Razorpay payment.</p>}
+        {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Complete the Razorpay payment to unlock the other participant’s contact details and private messages.</p>}
         {booking.request_message&&<p className="wt-booking-message">Your note: {booking.request_message}</p>}
         {booking.driver_response&&<p className="wt-booking-message driver">Driver response: {booking.driver_response}</p>}
         {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform fee (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat</small></div>}
-        {booking.test_workflow_enabled===true&&booking.status!=="declined"&&booking.status!=="cancelled"&&<div className="wt-booking-actions">
-          {!booking.test_payment_status||booking.test_payment_status==="failed"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payTest(booking)}>Simulate {money(booking.estimated_contribution_total)} test payment</button>:<span className="wt-payment-confirmed">Test payment: {booking.test_payment_status}</span>}
-          {booking.status==="confirmed"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
+        {booking.status==="confirmed"&&<div className="wt-booking-actions">
+          {booking.booking_payment_status!=="captured"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payBooking(booking)}>{busyId===booking.id?"Opening secure checkout…":"Pay "+money(booking.estimated_contribution_total)+" with Razorpay"}</button>:<span className="wt-payment-confirmed">Payment verified · contacts and messages unlocked</span>}
+          {booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||booking.passenger_completed} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
         </div>}
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
         <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel request</button>}</div>
       </article>)}</div>}
-    <p className="wt-market-footnote">Passenger totals include the driver's published per-seat amount plus the separately disclosed 30% platform fee. Any payment remains restricted to Razorpay Test Mode until the operating model and launch approvals are complete.</p>
+    <p className="wt-market-footnote">Passenger totals include the driver's published per-seat amount plus the separately disclosed 30% platform fee. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
   </div>;
 }
 
@@ -159,7 +171,7 @@ export function DriverBookingRequestsContent() {
           <label className="wt-field wt-booking-response"><span>Optional response to passenger</span><input value={responses[booking.id]??""} onChange={e=>setResponses(v=>({...v,[booking.id]:e.target.value}))} maxLength={500} placeholder="Add a pickup instruction or response"/></label>
           <div className="wt-booking-actions"><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>decide(booking,"decline")}>Decline</button><button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>decide(booking,"approve")}><Check size={14}/> Approve and reserve seats</button></div>
         </>}
-        {booking.status==="confirmed"&&booking.test_payment_status==="succeeded"&&<div className="wt-booking-actions"><span className="wt-booking-footnote">Passenger completion: {booking.passenger_completed?"confirmed":"waiting"} · Driver completion: {booking.driver_completed?"confirmed":"waiting"}</span>{!booking.driver_completed&&<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>Confirm ride completed</button>}</div>}
+        {booking.status==="confirmed"&&booking.booking_payment_status==="captured"&&<div className="wt-booking-actions"><span className="wt-booking-footnote">Passenger completion: {booking.passenger_completed?"confirmed":"waiting"} · Driver completion: {booking.driver_completed?"confirmed":"waiting"}</span>{!booking.driver_completed&&booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>Confirm ride completed</button>}</div>}
         {booking.status!=="pending"&&booking.driver_response&&<p className="wt-booking-message driver">Your response: {booking.driver_response}</p>}
         <div className="wt-booking-bottom-link"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey</Link></div>
       </article>)}</div>}
