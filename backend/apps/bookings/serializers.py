@@ -30,6 +30,7 @@ class BookingSerializer(serializers.ModelSerializer):
     passenger_phone = serializers.SerializerMethodField()
     passenger_completed = serializers.SerializerMethodField()
     driver_completed = serializers.SerializerMethodField()
+    booking_payment_status = serializers.SerializerMethodField()
     test_payment_status = serializers.SerializerMethodField()
     test_workflow_enabled = serializers.SerializerMethodField()
 
@@ -44,7 +45,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "contact_details_released", "driver_phone", "passenger_phone",
             "status", "estimated_contribution_per_passenger",
             "estimated_contribution_total", "requested_at", "updated_at",
-            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "test_payment_status", "test_workflow_enabled",
+            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "booking_payment_status", "test_payment_status", "test_workflow_enabled",
         )
         read_only_fields = fields
 
@@ -78,6 +79,11 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def get_driver_completed(self, obj):
         return bool(obj.driver_completed_at)
+
+    def get_booking_payment_status(self, obj):
+        from apps.finance.models import BookingRazorpayPayment
+        payment = obj.razorpay_checkout_payments.order_by("-created_at").first()
+        return payment.status if payment else None
 
     def get_test_workflow_enabled(self, obj):
         return bool(getattr(settings, "BOOKING_TEST_MODE_ENABLED", False))
