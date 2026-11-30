@@ -178,3 +178,30 @@ class DriverPayoutTestRecord(models.Model):
 
     def __str__(self):
         return f"Test payout for booking #{self.booking_id}: {self.amount} INR"
+
+
+class BookingRazorpayPayment(models.Model):
+    """Razorpay Test Mode checkout attached directly to a confirmed booking."""
+    class Status(models.TextChoices):
+        CREATED = "created", "Order created"
+        CAPTURED = "captured", "Payment captured"
+        FAILED = "failed", "Payment failed"
+
+    booking = models.ForeignKey("bookings.Booking", on_delete=models.PROTECT, related_name="razorpay_checkout_payments")
+    order_id = models.CharField(max_length=64, unique=True)
+    payment_id = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    amount = models.DecimalField(max_digits=11, decimal_places=2)
+    currency = models.CharField(max_length=3, default="INR")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.CREATED)
+    test_mode = models.BooleanField(default=True, editable=False)
+    failure_reason = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(fields=("booking",), condition=models.Q(status="created"), name="one_open_booking_razorpay_order"),
+            models.UniqueConstraint(fields=("booking",), condition=models.Q(status="captured"), name="one_captured_booking_razorpay_payment"),
+        ]
