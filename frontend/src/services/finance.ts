@@ -206,3 +206,50 @@ export async function markRazorpayPaymentFailed(paymentId:number,failureReason:s
     true,
   );
 }
+
+
+export type BookingTestPayment = {
+  id: number;
+  reference: string;
+  driver_amount: string;
+  platform_fee: string;
+  amount: string;
+  currency: "INR";
+  status: "created" | "succeeded" | "failed";
+  test_mode: true;
+};
+
+export async function createBookingTestPayment(bookingId: number) {
+  return apiRequest<{detail:string;payment:BookingTestPayment}>(
+    "/finance/bookings/"+bookingId+"/test-payment/",
+    {method:"POST",body:JSON.stringify({})},
+    true,
+  );
+}
+
+export async function completeBookingTestPayment(bookingId: number, outcome: "succeeded" | "failed") {
+  return apiRequest<{detail:string;payment:{id:number;status:string;amount:string;test_mode:true}}>(
+    "/finance/bookings/"+bookingId+"/completion/",
+    {method:"POST",body:JSON.stringify({outcome})},
+    true,
+  );
+}
+
+export async function confirmBookingTestCompletion(bookingId: number) {
+  return apiRequest<{
+    detail:string;
+    completion:{passenger_confirmed:boolean;driver_confirmed:boolean;both_confirmed:boolean};
+    payout:null|{id:number;amount:string;platform_fee:string;upi_id_snapshot:string;status:string;test_mode:true;created_now:boolean;note:string};
+  }>(
+    "/finance/bookings/"+bookingId+"/completion/",
+    {method:"POST",body:JSON.stringify({outcome:"confirm_completion"})},
+    true,
+  );
+}
+
+export async function getDriverTestPayouts() {
+  return apiRequest<Array<{
+    booking_id:number;journey_id:number;driver_amount:string;platform_fee:string;
+    upi_id_snapshot:string;status:string;test_mode:true;note:string;
+  }>>("/finance/payouts/test-ledger/",{},true);
+}

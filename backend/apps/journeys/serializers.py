@@ -176,7 +176,7 @@ class JourneySerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 "independently_planned": "Confirm that you would make this journey even without passengers."
             })
-        if not expenses_only:
+        if not expenses_only and not getattr(__import__("django.conf", fromlist=["settings"]).settings, "BOOKING_TEST_MODE_ENABLED", False):
             raise serializers.ValidationError({
                 "expenses_only": "Passenger contributions must be limited to eligible shared journey expenses."
             })

@@ -1,4 +1,4 @@
-import { apiRequest } from "./api";
+import { apiRequest, hasAuthSession } from "./api";
 
 export type LocationChoice = {
   name: string;
@@ -154,7 +154,7 @@ export async function searchJourneys(params: JourneySearchParams) {
 }
 
 export async function getJourney(id: number) {
-  return apiRequest<JourneyRecord>("/journeys/" + id + "/");
+  return apiRequest<JourneyRecord>("/journeys/" + id + "/", {}, hasAuthSession());
 }
 
 export async function getMyJourneys() {

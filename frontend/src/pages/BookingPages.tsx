@@ -8,6 +8,7 @@ import {
   approveBooking, cancelBooking, declineBooking, getDriverBookingRequests,
   getMyBookings, type BookingRecord, type BookingStatus,
 } from "../services/bookings";
+import { createBookingTestPayment, completeBookingTestPayment, confirmBookingTestCompletion, getDriverTestPayouts } from "../services/finance";
 
 const statusTitle:Record<BookingStatus,string> = {
   pending:"Awaiting driver response",
@@ -44,6 +45,26 @@ export function PassengerBookingsContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[]);
+  const payTest=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const created=await createBookingTestPayment(booking.id);
+      setNotice(`Test checkout: driver ₹${created.payment.driver_amount} + platform ₹${created.payment.platform_fee} = ₹${created.payment.amount}. No money is collected.`);
+      const completed=await completeBookingTestPayment(booking.id,"succeeded");
+      setNotice(completed.detail);
+      load();
+    }catch(err){setError(err instanceof Error?err.message:"Test payment could not be completed.");}
+    finally{setBusyId(null);}
+  };
+  const confirmRide=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await confirmBookingTestCompletion(booking.id);
+      setNotice(result.payout?result.payout.note+" Driver ledger: ₹"+result.payout.amount+"; WayTogether commission: ₹"+result.payout.platform_fee:result.detail);
+      load();
+    }catch(err){setError(err instanceof Error?err.message:"Completion confirmation failed.");}
+    finally{setBusyId(null);}
+  };
   const cancel=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
@@ -68,6 +89,10 @@ export function PassengerBookingsContent() {
         {booking.request_message&&<p className="wt-booking-message">Your note: {booking.request_message}</p>}
         {booking.driver_response&&<p className="wt-booking-message driver">Driver response: {booking.driver_response}</p>}
         {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform fee (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat</small></div>}
+        {booking.test_payment_status!==undefined&&booking.status!=="declined"&&booking.status!=="cancelled"&&<div className="wt-booking-actions">
+          {!booking.test_payment_status||booking.test_payment_status==="failed"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payTest(booking)}>Simulate ₹130 test payment</button>:<span className="wt-payment-confirmed">Test payment: {booking.test_payment_status}</span>}
+          {booking.status==="confirmed"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
+        </div>}
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
         <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel request</button>}</div>
       </article>)}</div>}
@@ -83,13 +108,23 @@ export function DriverBookingRequestsContent() {
   const [busyId,setBusyId]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [payouts,setPayouts]=useState<Array<{booking_id:number;driver_amount:string;platform_fee:string;status:string;note:string}>>([]);
   const load=()=>{
     setLoading(true);setError("");
-    getDriverBookingRequests(filter).then(setBookings)
-      .catch(err=>setError(err instanceof Error?err.message:"Could not load booking requests."))
+    Promise.all([getDriverBookingRequests(filter),getDriverTestPayouts()]).then(([items,ledger])=>{setBookings(items);setPayouts(ledger);})
+      .catch(err=>setError(err instanceof Error?err.message:"Could not load booking requests or payout ledger."))
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[filter]);
+  const confirmRide=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await confirmBookingTestCompletion(booking.id);
+      setNotice(result.payout?result.payout.note+" Driver ledger: ₹"+result.payout.amount+"; WayTogether commission: ₹"+result.payout.platform_fee:result.detail);
+      load();
+    }catch(err){setError(err instanceof Error?err.message:"Completion confirmation failed.");}
+    finally{setBusyId(null);}
+  };
   const decide=async(booking:BookingRecord,decision:"approve"|"decline")=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
@@ -124,9 +159,11 @@ export function DriverBookingRequestsContent() {
           <label className="wt-field wt-booking-response"><span>Optional response to passenger</span><input value={responses[booking.id]??""} onChange={e=>setResponses(v=>({...v,[booking.id]:e.target.value}))} maxLength={500} placeholder="Add a pickup instruction or response"/></label>
           <div className="wt-booking-actions"><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>decide(booking,"decline")}>Decline</button><button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>decide(booking,"approve")}><Check size={14}/> Approve and reserve seats</button></div>
         </>}
+        {booking.status==="confirmed"&&booking.test_payment_status==="succeeded"&&<div className="wt-booking-actions"><span className="wt-booking-footnote">Passenger completion: {booking.passenger_completed?"confirmed":"waiting"} · Driver completion: {booking.driver_completed?"confirmed":"waiting"}</span>{!booking.driver_completed&&<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>Confirm ride completed</button>}</div>}
         {booking.status!=="pending"&&booking.driver_response&&<p className="wt-booking-message driver">Your response: {booking.driver_response}</p>}
         <div className="wt-booking-bottom-link"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey</Link></div>
       </article>)}</div>}
-    <p className="wt-market-footnote">Confirmations reserve seats but do not collect money. Contribution amounts remain provisional until the final booking/payment policy is implemented.</p>
+    <section className="wt-panel wt-booking-card"><h2>Test payout ledger</h2><p className="wt-booking-footnote">Simulated only. No UPI transfer is sent.</p>{payouts.length===0?<p className="wt-booking-footnote">No completed test payout records yet.</p>:payouts.map(item=><div className="wt-booking-contribution" key={item.booking_id}><span>Booking #{item.booking_id} · {item.status}</span><b>{money(item.driver_amount)} driver</b><small>WayTogether commission: {money(item.platform_fee)} · {item.note}</small></div>)}</section>
+    <p className="wt-market-footnote">All payout ledger entries are test-only and do not move money.</p>
   </div>;
 }

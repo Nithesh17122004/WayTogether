@@ -857,3 +857,31 @@ class BookingApiTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+    def test_passenger_with_booking_can_view_journey_after_it_leaves_public_marketplace(self):
+        driver = self.create_driver()
+        vehicle = self.create_approved_vehicle(driver)
+        journey = self.create_journey(driver, vehicle)
+        passenger = self.create_passenger()
+        booking_response = self.create_request(passenger, journey)
+        self.assertEqual(booking_response.status_code, status.HTTP_201_CREATED)
+
+        # Simulate a journey that has passed and is therefore no longer listed publicly.
+        journey.travel_date = timezone.localdate() - timedelta(days=1)
+        journey.save(update_fields=["travel_date"])
+
+        self.client.force_authenticate(passenger)
+        response = self.client.get(f"/api/v1/journeys/{journey.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["id"], journey.pk)
+
+    def test_non_participant_cannot_view_journey_that_is_no_longer_public(self):
+        driver = self.create_driver()
+        vehicle = self.create_approved_vehicle(driver)
+        journey = self.create_journey(driver, vehicle)
+        journey.travel_date = timezone.localdate() - timedelta(days=1)
+        journey.save(update_fields=["travel_date"])
+
+        response = self.client.get(f"/api/v1/journeys/{journey.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)

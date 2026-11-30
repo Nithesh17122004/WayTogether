@@ -233,10 +233,9 @@ class JourneyDetailView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, pk):
-        # Fetch the record first so its owner can still view their own draft,
-        # cancelled or completed journey. Public access then uses exactly the
-        # same approved-driver/vehicle/document eligibility filter as the
-        # upcoming dashboard and marketplace search.
+        # Public visitors must meet the marketplace eligibility rules. The
+        # journey owner and passengers who have a booking for this journey may
+        # still view its details if it is no longer publicly discoverable.
         journey = get_object_or_404(
             Journey.objects.select_related("driver", "vehicle", "driver__driver_profile")
             .prefetch_related(
@@ -245,14 +244,19 @@ class JourneyDetailView(APIView):
             ),
             pk=pk,
         )
-        is_owner = request.user.is_authenticated and journey.driver_id == request.user.id
+        is_authenticated = request.user.is_authenticated
+        is_owner = is_authenticated and journey.driver_id == request.user.id
+        has_booking_access = (
+            is_authenticated
+            and Booking.objects.filter(journey_id=pk, passenger_id=request.user.id).exists()
+        )
         if journey.status == Journey.Status.PUBLISHED:
             public_journey = _published_queryset().filter(pk=pk).first()
-            if public_journey is None and not is_owner:
+            if public_journey is None and not (is_owner or has_booking_access):
                 return Response({"detail": "This journey is not currently available to the public."}, status=404)
             if public_journey is not None:
                 journey = public_journey
-        elif not is_owner:
+        elif not (is_owner or has_booking_access):
             return Response({"detail": "Journey not found."}, status=404)
         return Response(JourneySerializer(journey, context={"request": request}).data)
 
@@ -313,8 +317,11 @@ class JourneyPublishView(APIView):
                 and journey.departure_time <= timezone.localtime().time().replace(tzinfo=None)
             ):
                 return Response({"detail": "This departure time has already passed. Update the draft to a future departure time."}, status=400)
-            if not journey.independently_planned or not journey.expenses_only:
-                return Response({"detail": "The journey must meet WayTogether's independent journey and expense-sharing rules."}, status=400)
+            from django.conf import settings as django_settings
+            if not journey.independently_planned or (
+                not journey.expenses_only and not getattr(django_settings, "BOOKING_TEST_MODE_ENABLED", False)
+            ):
+                return Response({"detail": "Confirm that this journey is independently planned and meets the active sharing rules."}, status=400)
             if journey.driver_amount_per_passenger <= Decimal("0.00"):
                 return Response({"detail": "Enter the driver amount per passenger before publishing."}, status=400)
 
