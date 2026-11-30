@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.bookings.models import Booking
+from apps.finance.models import BookingRazorpayPayment
 from apps.drivers.models import Vehicle
 from apps.journeys.models import Journey
 
@@ -77,6 +78,13 @@ class TrustApiTests(APITestCase):
         )
 
     def test_booking_participants_can_send_and_read_private_messages(self):
+        self.booking.status = Booking.Status.CONFIRMED
+        self.booking.save(update_fields=["status"])
+        BookingRazorpayPayment.objects.create(
+            booking=self.booking, order_id="order_test_messages_001",
+            amount=Decimal("100.00"), status=BookingRazorpayPayment.Status.CAPTURED,
+            payment_id="pay_test_messages_001",
+        )
         self.client.force_authenticate(self.passenger)
         sent = self.client.post(
             f"/api/v1/trust/bookings/{self.booking.pk}/messages/",
@@ -96,6 +104,25 @@ class TrustApiTests(APITestCase):
         self.assertTrue(thread.data["can_send"])
         self.assertEqual(len(thread.data["results"]), 1)
         self.assertFalse(thread.data["results"][0]["is_mine"])
+
+    def test_messages_require_confirmed_booking_and_captured_payment(self):
+        self.client.force_authenticate(self.passenger)
+        url = f"/api/v1/trust/bookings/{self.booking.pk}/messages/"
+        self.assertFalse(self.client.get(url).data["can_send"])
+        self.booking.status = Booking.Status.CONFIRMED
+        self.booking.save(update_fields=["status"])
+        self.assertFalse(self.client.get(url).data["can_send"])
+        BookingRazorpayPayment.objects.create(
+            booking=self.booking, order_id="order_test_messages_002",
+            amount=Decimal("100.00"), status=BookingRazorpayPayment.Status.CAPTURED,
+            payment_id="pay_test_messages_002",
+        )
+        self.assertTrue(self.client.get(url).data["can_send"])
+        self.booking.passenger_completed_at = timezone.now()
+        self.booking.driver_completed_at = timezone.now()
+        self.booking.save(update_fields=["passenger_completed_at", "driver_completed_at"])
+        self.assertFalse(self.client.get(url).data["can_send"])
+        self.assertEqual(self.client.post(url, {"content": "After completion"}, format="json").status_code, status.HTTP_409_CONFLICT)
 
     def test_unrelated_user_cannot_read_or_send_booking_messages(self):
         self.client.force_authenticate(self.other)
