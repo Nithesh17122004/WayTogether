@@ -96,7 +96,9 @@ class Command(BaseCommand):
              + self._count("finance", "PassengerContribution")
              + self._count("finance", "SandboxPayment")
              + self._count("finance", "SandboxRefund")
-             + self._count("finance", "RazorpayPayment")),
+             + self._count("finance", "RazorpayPayment")
+             + self._count("finance", "BookingTestPayment")
+             + self._count("finance", "DriverPayoutTestRecord")),
             ("Messages, notifications, contacts, reports and reviews to remove",
              sum(self._count("trust", name) for name in (
                  "BookingMessage", "Notification", "EmergencyContact",
@@ -128,6 +130,9 @@ class Command(BaseCommand):
             return
 
         with transaction.atomic():
+            # Delete booking-linked finance rows before bookings (PROTECT foreign keys).
+            apps.get_model("finance", "DriverPayoutTestRecord").objects.all().delete()
+            apps.get_model("finance", "BookingTestPayment").objects.all().delete()
             apps.get_model("finance", "RazorpayPayment").objects.all().delete()
             apps.get_model("finance", "SandboxRefund").objects.all().delete()
             apps.get_model("finance", "SandboxPayment").objects.all().delete()
