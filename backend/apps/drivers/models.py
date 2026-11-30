@@ -36,6 +36,7 @@ class DriverProfile(models.Model):
     )
     bio = models.CharField(max_length=500, blank=True)
     upi_id = models.CharField(max_length=100, blank=True)
+    upi_id = models.CharField(max_length=100, blank=True)
     profile_photo = models.FileField(
         upload_to=private_driver_photo_upload_to,
         storage=get_private_driver_storage,
