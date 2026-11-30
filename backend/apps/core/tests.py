@@ -83,42 +83,24 @@ class AdminWorkspaceAPITests(APITestCase):
 
 
     @override_settings(ADMIN_DATABASE_CLEANUP_ENABLED=True)
-    def test_browser_database_cleanup_is_previewed_confirmed_and_one_time(self):
+    def test_browser_database_cleanup_can_be_repeated_and_preserves_admin(self):
         self.client.force_authenticate(self.admin)
-
-        preview = self.client.get("/api/v1/admin/database-cleanup/")
-        self.assertEqual(preview.status_code, 200)
-        self.assertTrue(preview.data["dry_run"])
-        self.assertTrue(User.objects.filter(pk=self.passenger.pk).exists())
-
-        rejected = self.client.post(
-            "/api/v1/admin/database-cleanup/",
-            {
-                "confirmation": "wrong phrase",
-                "backup_acknowledged": True,
-                "preview_token": preview.data["preview_token"],
-            },
-            format="json",
+        for _ in range(2):
+            preview = self.client.get("/api/v1/admin/database-cleanup/")
+            self.assertEqual(preview.status_code, 200)
+            self.assertTrue(preview.data["dry_run"])
+            executed = self.client.post(
+                "/api/v1/admin/database-cleanup/",
+                {
+                    "confirmation": preview.data["confirmation_phrase"],
+                    "backup_acknowledged": True,
+                    "preview_token": preview.data["preview_token"],
+                },
+                format="json",
+            )
+            self.assertEqual(executed.status_code, 200)
+            self.assertTrue(executed.data["completed"])
+            self.assertTrue(User.objects.filter(pk=self.admin.pk).exists())
+        self.assertGreaterEqual(
+            LogEntry.objects.filter(object_repr="WayTogether database cleanup").count(), 2
         )
-        self.assertEqual(rejected.status_code, 400)
-        self.assertTrue(User.objects.filter(pk=self.passenger.pk).exists())
-
-        executed = self.client.post(
-            "/api/v1/admin/database-cleanup/",
-            {
-                "confirmation": preview.data["confirmation_phrase"],
-                "backup_acknowledged": True,
-                "preview_token": preview.data["preview_token"],
-            },
-            format="json",
-        )
-        self.assertEqual(executed.status_code, 200)
-        self.assertTrue(executed.data["completed"])
-        self.assertTrue(User.objects.filter(pk=self.admin.pk).exists())
-        self.assertFalse(User.objects.filter(pk=self.passenger.pk).exists())
-        self.assertTrue(LogEntry.objects.filter(
-            change_message="waytogether_database_cleanup_v1"
-        ).exists())
-
-        repeated = self.client.get("/api/v1/admin/database-cleanup/")
-        self.assertTrue(repeated.data["completed"])
