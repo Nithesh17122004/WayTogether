@@ -1,5 +1,7 @@
 from django.urls import path
 
+from .booking_razorpay_views import BookingRazorpayOrderView, BookingRazorpayVerifyView, BookingRazorpayFailureView
+
 from .razorpay_views import (
     RazorpayOrderCreateView,
     RazorpayPaymentFailureView,
@@ -19,6 +21,9 @@ from .views import (
 )
 
 urlpatterns = [
+    path("bookings/<int:booking_id>/razorpay-order/", BookingRazorpayOrderView.as_view(), name="booking-razorpay-order"),
+    path("bookings/<int:booking_id>/razorpay-verify/", BookingRazorpayVerifyView.as_view(), name="booking-razorpay-verify"),
+    path("bookings/<int:booking_id>/razorpay-failed/", BookingRazorpayFailureView.as_view(), name="booking-razorpay-failed"),
     path("bookings/<int:booking_id>/test-payment/", BookingTestPaymentCreateView.as_view(), name="booking-test-payment-create"),
     path("bookings/<int:booking_id>/completion/", BookingTestPaymentResultView.as_view(), name="booking-test-completion"),
     path("payouts/test-ledger/", BookingTestPayoutListView.as_view(), name="booking-test-payout-ledger"),
