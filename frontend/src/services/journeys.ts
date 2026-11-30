@@ -154,7 +154,7 @@ export async function searchJourneys(params: JourneySearchParams) {
 }
 
 export async function getJourney(id: number) {
-  return apiRequest<JourneyRecord>("/journeys/" + id + "/");
+  return apiRequest<JourneyRecord>("/journeys/" + id + "/", {}, true);
 }
 
 export async function getMyJourneys() {
