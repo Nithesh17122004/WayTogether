@@ -83,12 +83,15 @@ def confirm_booking_completion(*, booking_id, user):
     if booking.passenger_completed_at and booking.driver_completed_at and payout is None:
         split = calculate_booking_split(booking.journey.driver_amount_per_passenger, booking.seats_requested)
         profile = getattr(booking.journey.driver, "driver_profile", None)
+        upi_id = (getattr(profile, "upi_id", "") or "").strip()
+        if not upi_id:
+            raise ValidationError({"upi_id": "Add a UPI ID to the driver profile before the test payout can be recorded."})
         try:
             payout, created = DriverPayoutTestRecord.objects.get_or_create(
                 booking=booking,
                 defaults={
                     "driver": booking.journey.driver,
-                    "upi_id_snapshot": getattr(profile, "upi_id", ""),
+                    "upi_id_snapshot": upi_id,
                     "amount": split["driver_amount"],
                     "platform_fee": split["platform_fee"],
                     "status": DriverPayoutTestRecord.Status.READY,
