@@ -63,7 +63,8 @@ class BookingSerializer(serializers.ModelSerializer):
             return False
         if request.user.id not in (obj.passenger_id, obj.journey.driver_id):
             return False
-        return bool(getattr(obj, "has_captured_contact_payment", False))
+        from apps.finance.models import BookingRazorpayPayment
+        return BookingRazorpayPayment.objects.filter(booking_id=obj.pk, status=BookingRazorpayPayment.Status.CAPTURED).exists()
 
     def get_contact_details_released(self, obj):
         return self._contact_details_are_released(obj)
