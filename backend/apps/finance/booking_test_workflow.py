@@ -63,7 +63,6 @@ def complete_booking_test_payment(*, payment_id, passenger, outcome, failure_not
 
 @transaction.atomic
 def confirm_booking_completion(*, booking_id, user):
-    ensure_booking_test_mode()
     booking = Booking.objects.select_for_update().select_related("journey", "journey__driver", "passenger").get(pk=booking_id)
     if user.id not in (booking.passenger_id, booking.journey.driver_id):
         raise PermissionDenied("Only the driver or booked passenger can confirm completion.")
