@@ -89,8 +89,8 @@ export function PassengerBookingsContent() {
         {booking.request_message&&<p className="wt-booking-message">Your note: {booking.request_message}</p>}
         {booking.driver_response&&<p className="wt-booking-message driver">Driver response: {booking.driver_response}</p>}
         {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform fee (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat</small></div>}
-        {booking.test_payment_status!==undefined&&booking.status!=="declined"&&booking.status!=="cancelled"&&<div className="wt-booking-actions">
-          {!booking.test_payment_status||booking.test_payment_status==="failed"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payTest(booking)}>Simulate ₹130 test payment</button>:<span className="wt-payment-confirmed">Test payment: {booking.test_payment_status}</span>}
+        {booking.test_workflow_enabled===true&&booking.status!=="declined"&&booking.status!=="cancelled"&&<div className="wt-booking-actions">
+          {!booking.test_payment_status||booking.test_payment_status==="failed"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payTest(booking)}>Simulate {money(booking.estimated_contribution_total)} test payment</button>:<span className="wt-payment-confirmed">Test payment: {booking.test_payment_status}</span>}
           {booking.status==="confirmed"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
         </div>}
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
