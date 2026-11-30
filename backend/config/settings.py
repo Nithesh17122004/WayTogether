@@ -325,6 +325,7 @@ RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
 # Browser-based destructive cleanup is disabled unless explicitly enabled for the one-time admin action.
 ADMIN_DATABASE_CLEANUP_ENABLED = _env_bool("ADMIN_DATABASE_CLEANUP_ENABLED", False)
 FINANCE_SANDBOX_ENABLED = False
+BOOKING_TEST_MODE_ENABLED = _env_bool("BOOKING_TEST_MODE_ENABLED", False)
 LIVE_PAYMENTS_ENABLED = False
 
 # Write uncaught Django request exceptions to Render's application logs.
