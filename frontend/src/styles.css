@@ -290,3 +290,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .journey-preview-note { margin: 16px 0 0; color: #7482a7; font-size: 9px; }
 @media (max-width: 900px) { .journeys-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .journeys-grid { grid-template-columns: 1fr; } .preview-label { align-self: flex-start; } }
+
+
+/* High-contrast dashboard typography for booking, trip and chat surfaces */
+.wt-market-dashboard-page,.wt-panel,.wt-message-workspace,.wt-booking-card,.wt-message-thread{color:#f5f7ff}
+.wt-booking-card h2,.wt-message-thread-head b,.wt-message-panel-head b,.wt-panel h2,.wt-panel h3{color:#fff!important;opacity:1}
+.wt-booking-meta,.wt-booking-details,.wt-booking-footnote,.wt-market-footnote,.wt-message-empty,.wt-message-thread-head small,.wt-message-booking-copy small,.wt-message-booking-copy em{color:#c2cce5!important;opacity:1}
+.wt-booking-contribution,.wt-booking-message,.wt-message-closed,.wt-message-booking,.wt-message-compose textarea{color:#f3f6ff}
+.wt-booking-contribution small,.wt-booking-contribution span{color:#c7d1eb!important}
+.wt-field label,.wt-field span,.wt-field small,.wt-field-hint{color:#e8edff!important}
+.wt-field input,.wt-field select,.wt-field textarea,.wt-message-compose textarea{background:#0b1430!important;color:#fff!important;border:1px solid rgba(174,194,239,.42)!important}
+.wt-field input::placeholder,.wt-field textarea::placeholder,.wt-message-compose textarea::placeholder{color:#aebbd9!important;opacity:1}
+.wt-message-workspace{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px}
+.wt-message-bookings,.wt-message-thread{min-width:0;background:#101a36;border:1px solid rgba(170,190,235,.22)}
+.wt-message-booking{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:14px;background:transparent;border:0;border-bottom:1px solid rgba(170,190,235,.15);cursor:pointer}
+.wt-message-booking:hover,.wt-message-booking.is-selected{background:rgba(55,112,255,.18)}
+.wt-message-booking-copy{display:grid;gap:5px;min-width:0;flex:1}
+.wt-message-booking-copy b{color:#fff;font-size:14px}
+.wt-message-booking-copy small{white-space:normal;line-height:1.45}
+.wt-message-scroll{display:flex;flex-direction:column;gap:12px;min-height:320px;max-height:58vh;overflow:auto;padding:18px}
+.wt-message-bubble{max-width:min(78%,560px);padding:12px 14px;border-radius:14px;background:#202d50;color:#fff;overflow-wrap:anywhere}
+.wt-message-bubble.mine{align-self:flex-end;background:#2459bb}
+.wt-message-bubble.theirs{align-self:flex-start}
+.wt-message-bubble span{display:block;color:#fff;font-size:14px;line-height:1.6}
+.wt-message-bubble small{display:block;margin-top:7px;color:#d1dcf5;font-size:11px}
+.wt-message-compose{display:flex;gap:10px;padding:14px;border-top:1px solid rgba(170,190,235,.2)}
+.wt-message-compose textarea{flex:1;min-width:0;resize:vertical;border-radius:10px;padding:12px;line-height:1.5}
+.wt-message-closed{padding:16px;background:#182441;border-top:1px solid rgba(170,190,235,.2);font-size:13px;line-height:1.6}
+.wt-message-thread-head{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:16px;border-bottom:1px solid rgba(170,190,235,.2)}
+.wt-message-thread-head>div{min-width:0;display:grid;gap:6px}
+.wt-message-thread-head small{line-height:1.5}
+@media(max-width:760px){.wt-message-workspace{grid-template-columns:1fr}.wt-message-scroll{max-height:50vh;min-height:240px}.wt-message-compose{flex-direction:column}.wt-message-bubble{max-width:92%}}
