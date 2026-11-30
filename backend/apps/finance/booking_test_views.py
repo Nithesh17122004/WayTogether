@@ -13,7 +13,6 @@ from apps.finance.booking_test_workflow import (
     create_booking_test_payment,
 )
 from apps.finance.permissions import IsVerifiedPassenger, IsVerifiedDriver
-from rest_framework.exceptions import PermissionDenied
 
 
 class BookingTestPaymentCreateView(APIView):
@@ -46,6 +45,8 @@ class BookingTestPaymentResultView(APIView):
             payment = booking.payments.filter(status=BookingTestPayment.Status.CREATED).first()
             if payment is None:
                 return Response({"detail": "No open test payment exists."}, status=409)
+            if request.user.id != booking.passenger_id:
+                return Response({"detail": "Only the passenger who owns this booking can submit its payment result."}, status=403)
             try:
                 payment = complete_booking_test_payment(
                     payment_id=payment.pk, passenger=request.user,
