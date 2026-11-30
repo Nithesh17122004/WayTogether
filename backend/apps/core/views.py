@@ -311,7 +311,7 @@ class AdminExpenseLedgerView(APIView):
 
 
 class AdminDatabaseCleanupView(APIView):
-    """One-time, admin-only browser runner for the guarded database cleanup command."""
+    """Repeatable, admin-only browser runner for the guarded database cleanup command."""
 
     permission_classes = [IsAdminUser]
     throttle_scope = "admin_read"
@@ -319,15 +319,11 @@ class AdminDatabaseCleanupView(APIView):
     CONFIRMATION_PHRASE = "DELETE NON-ADMIN AND NON-UPCOMING DATA"
     BACKUP_ACKNOWLEDGEMENT = "I UNDERSTAND THIS ACTION IS IRREVERSIBLE"
     TOKEN_SALT = "waytogether.admin-database-cleanup.preview.v1"
-    COMPLETION_MARKER = "waytogether_database_cleanup_v1"
 
     def _ensure_enabled(self):
         if not getattr(settings, "ADMIN_DATABASE_CLEANUP_ENABLED", False):
             return Response({"detail": "Browser database cleanup is currently disabled."}, status=404)
         return None
-
-    def _already_completed(self):
-        return LogEntry.objects.filter(change_message=self.COMPLETION_MARKER).exists()
 
     def _run_command(self, *, execute=False):
         output = StringIO()
@@ -350,12 +346,6 @@ class AdminDatabaseCleanupView(APIView):
         disabled = self._ensure_enabled()
         if disabled:
             return disabled
-        if self._already_completed():
-            return Response({
-                "completed": True,
-                "detail": "The one-time WayTogether database cleanup has already been completed.",
-            })
-
         try:
             output, summary = self._run_command(execute=False)
         except (CommandError, LookupError) as exc:
@@ -386,11 +376,6 @@ class AdminDatabaseCleanupView(APIView):
         disabled = self._ensure_enabled()
         if disabled:
             return disabled
-        if self._already_completed():
-            return Response({
-                "detail": "The one-time cleanup has already been completed. Further executions are blocked.",
-                "completed": True,
-            }, status=409)
         if request.data.get("confirmation") != self.CONFIRMATION_PHRASE:
             return Response({"detail": "The confirmation phrase does not match."}, status=400)
         if request.data.get("backup_acknowledged") is not True:
@@ -416,34 +401,27 @@ class AdminDatabaseCleanupView(APIView):
 
         try:
             with transaction.atomic():
-                # All administrator requests lock the same surviving admin row,
-                # preventing two different admins from starting the one-time cleanup together.
+                # Lock a surviving administrator row to serialize repeated cleanup runs.
                 lock_admin = User.objects.select_for_update().filter(
                     Q(role="admin") | Q(is_staff=True) | Q(is_superuser=True)
                 ).order_by("pk").first()
                 if lock_admin is None:
                     raise CommandError("No administrator account is available; cleanup was cancelled.")
-                if self._already_completed():
-                    return Response({
-                        "detail": "The one-time cleanup has already been completed.",
-                        "completed": True,
-                    }, status=409)
-
+                output, summary = self._run_command(execute=True)
                 LogEntry.objects.create(
                     user=request.user,
                     content_type=None,
                     object_id="",
-                    object_repr="WayTogether one-time database cleanup",
+                    object_repr="WayTogether database cleanup",
                     action_flag=CHANGE,
-                    change_message=self.COMPLETION_MARKER,
+                    change_message=f"WayTogether database cleanup executed at {timezone.now().isoformat()}.",
                 )
-                output, summary = self._run_command(execute=True)
         except (CommandError, LookupError) as exc:
             return Response({"detail": str(exc)}, status=400)
 
         return Response({
             "completed": True,
-            "detail": "WayTogether database cleanup completed. The administrator and upcoming published journeys were preserved.",
+            "detail": "WayTogether database cleanup completed. Administrator accounts and upcoming published journeys were preserved. You can run cleanup again after reviewing a fresh preview.",
             "summary": summary,
             "output": output,
         })
