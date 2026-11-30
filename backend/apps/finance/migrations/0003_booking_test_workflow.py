@@ -6,28 +6,13 @@ import uuid
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("bookings", "0001_initial"),
-        ("drivers", "0004_vehicle_category_and_review_rules"),
+        ("bookings", "0002_booking_completion_confirmations"),
+        ("drivers", "0005_driverprofile_upi_id"),
         ("finance", "0002_razorpay_payment"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
-        migrations.AddField(
-            model_name="driverprofile",
-            name="upi_id",
-            field=models.CharField(blank=True, max_length=100),
-        ),
-        migrations.AddField(
-            model_name="booking",
-            name="passenger_completed_at",
-            field=models.DateTimeField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="booking",
-            name="driver_completed_at",
-            field=models.DateTimeField(blank=True, null=True),
-        ),
         migrations.CreateModel(
             name="BookingTestPayment",
             fields=[
