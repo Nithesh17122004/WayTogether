@@ -31,11 +31,11 @@ def journey_has_departed(journey):
 
 
 def _with_captured_contact_payment(queryset):
-    from apps.finance.models import RazorpayPayment
+    from apps.finance.models import BookingRazorpayPayment
 
-    captured_payment = RazorpayPayment.objects.filter(
-        contribution__booking_id=OuterRef("pk"),
-        status=RazorpayPayment.Status.CAPTURED,
+    captured_payment = BookingRazorpayPayment.objects.filter(
+        booking_id=OuterRef("pk"),
+        status=BookingRazorpayPayment.Status.CAPTURED,
     )
     return queryset.annotate(
         has_captured_contact_payment=Exists(captured_payment)
@@ -170,13 +170,6 @@ class DriverBookingRequestListView(generics.ListAPIView):
             .select_related("journey", "journey__driver", "journey__vehicle", "passenger")
             .order_by("-requested_at")
         )
-        from django.conf import settings as django_settings
-        if getattr(django_settings, "BOOKING_TEST_MODE_ENABLED", False):
-            from apps.finance.models import BookingTestPayment
-            paid_booking_ids = BookingTestPayment.objects.filter(
-                status=BookingTestPayment.Status.SUCCEEDED
-            ).values("booking_id")
-            queryset = queryset.filter(pk__in=paid_booking_ids)
         status_filter = self.request.query_params.get("status")
         allowed = {choice[0] for choice in Booking.Status.choices}
         if status_filter in allowed:
@@ -209,14 +202,6 @@ class BookingApproveView(APIView):
                         {"detail": "Only pending booking requests can be approved."},
                         status=status.HTTP_409_CONFLICT,
                     )
-                from django.conf import settings as django_settings
-                if getattr(django_settings, "BOOKING_TEST_MODE_ENABLED", False):
-                    from apps.finance.models import BookingTestPayment
-                    if not booking.payments.filter(status=BookingTestPayment.Status.SUCCEEDED).exists():
-                        return Response(
-                            {"detail": "A successful upfront test payment is required before the driver can approve this booking."},
-                            status=status.HTTP_402_PAYMENT_REQUIRED,
-                        )
                 if (
                     not booking.passenger.is_active
                     or not booking.passenger.is_email_verified
