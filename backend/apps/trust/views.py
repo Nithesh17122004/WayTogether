@@ -38,14 +38,16 @@ def _is_booking_participant(booking, user):
 
 
 def _booking_messages_open(booking):
-    departure = timezone.make_aware(
-        datetime.combine(booking.journey.travel_date, booking.journey.departure_time),
-        timezone.get_current_timezone(),
-    )
+    from apps.finance.models import BookingRazorpayPayment
+    paid = BookingRazorpayPayment.objects.filter(
+        booking=booking, status=BookingRazorpayPayment.Status.CAPTURED
+    ).exists()
+    completed_by_both = bool(booking.passenger_completed_at and booking.driver_completed_at)
     return (
-        booking.status in (Booking.Status.PENDING, Booking.Status.CONFIRMED)
-        and booking.journey.status == Journey.Status.PUBLISHED
-        and timezone.now() < departure
+        booking.status == Booking.Status.CONFIRMED
+        and paid
+        and not completed_by_both
+        and booking.journey.status in (Journey.Status.PUBLISHED, Journey.Status.COMPLETED)
     )
 
 
