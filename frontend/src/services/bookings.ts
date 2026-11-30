@@ -34,6 +34,7 @@ export type BookingRecord = {
   passenger_completed?: boolean;
   driver_completed?: boolean;
   test_payment_status?: "created" | "succeeded" | "failed" | null;
+  test_workflow_enabled?: boolean;
 };
 
 export async function createBooking(payload: {
