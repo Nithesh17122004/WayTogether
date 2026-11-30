@@ -225,7 +225,7 @@ export function AdminDatabaseCleanupContent() {
       const result=await getAdminDatabaseCleanupPreview();
       setPreview(result);
       setCompleted(Boolean(result.completed));
-      if(result.completed)setNotice(result.detail||"The one-time cleanup has already been completed.");
+      if(result.completed)setNotice(result.detail||"Cleanup completed. Refresh the preview whenever you need to run another cleanup.");
     }catch(err){
       setError(err instanceof Error?err.message:"Could not load the database cleanup preview.");
     }finally{setLoading(false);}
@@ -265,7 +265,7 @@ export function AdminDatabaseCleanupContent() {
       <ShieldAlert size={21}/>
       <div>
         <b>Destructive action — review before executing</b>
-        <p>This permanently deletes selected application records. Take a database backup first. This tool is one-time only and cannot be run again from the browser after completion.</p>
+        <p>This permanently deletes selected application records. Take a database backup first. You can run this tool whenever needed; each run requires a fresh preview and confirmation. Administrator login accounts and credentials are preserved.</p>
       </div>
     </div>
 
@@ -275,7 +275,7 @@ export function AdminDatabaseCleanupContent() {
     {loading?<div className="wt-market-empty"><RefreshCw className="wt-spin"/>Preparing a live database dry run…</div>:
       completed?<section className="wt-panel wt-admin-cleanup-complete">
         <ShieldCheck size={28}/>
-        <div><h2>Cleanup completed</h2><p>The one-time database cleanup is recorded. Re-running it from this browser is blocked.</p></div>
+        <div><h2>Cleanup completed</h2><p>Administrator accounts were preserved. Refresh the preview whenever you need to run another cleanup.</p></div>
       </section>:
       preview?.dry_run?<>
         <section className="wt-panel wt-admin-cleanup-panel">
