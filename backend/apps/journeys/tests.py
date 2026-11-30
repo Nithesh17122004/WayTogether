@@ -721,6 +721,7 @@ class BookingApiTests(APITestCase):
         self.assertEqual(journey_response.data["confirmed_seats"], 1)
         self.assertEqual(journey_response.data["available_seats"], 1)
 
+    @patch("apps.bookings.views.PassengerBookingCreateView.throttle_classes", [])
     def test_pending_requests_do_not_lock_seats_but_approvals_cannot_oversell(self):
         driver = self.create_driver()
         vehicle = self.create_approved_vehicle(driver, seats=3)
