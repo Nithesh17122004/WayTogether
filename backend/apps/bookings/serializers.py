@@ -27,6 +27,9 @@ class BookingSerializer(serializers.ModelSerializer):
     contact_details_released = serializers.SerializerMethodField()
     driver_phone = serializers.SerializerMethodField()
     passenger_phone = serializers.SerializerMethodField()
+    passenger_completed = serializers.SerializerMethodField()
+    driver_completed = serializers.SerializerMethodField()
+    test_payment_status = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -39,7 +42,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "contact_details_released", "driver_phone", "passenger_phone",
             "status", "estimated_contribution_per_passenger",
             "estimated_contribution_total", "requested_at", "updated_at",
-            "responded_at", "cancelled_at",
+            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "test_payment_status",
         )
         read_only_fields = fields
 
@@ -67,6 +70,20 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def get_passenger_phone(self, obj):
         return obj.passenger.phone if self._contact_details_are_released(obj) else None
+
+    def get_passenger_completed(self, obj):
+        return bool(obj.passenger_completed_at)
+
+    def get_driver_completed(self, obj):
+        return bool(obj.driver_completed_at)
+
+    def get_test_payment_status(self, obj):
+        try:
+            from apps.finance.models import BookingTestPayment
+            payment = obj.payments.filter(status__in=[BookingTestPayment.Status.CREATED, BookingTestPayment.Status.SUCCEEDED, BookingTestPayment.Status.FAILED]).first()
+            return payment.status if payment else None
+        except Exception:
+            return None
 
     def get_vehicle_name(self, obj):
         vehicle = obj.journey.vehicle
