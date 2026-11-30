@@ -379,3 +379,20 @@ class FinanceApiTests(APITestCase):
         hidden_from_other_user = self.client.get(f"/api/v1/bookings/{booking.pk}/")
         self.assertEqual(hidden_from_other_user.status_code, status.HTTP_404_NOT_FOUND)
 
+
+
+
+class UpfrontBookingWorkflowUnitTests(APITestCase):
+    def test_driver_amount_platform_fee_and_passenger_total(self):
+        from apps.finance.booking_test_workflow import calculate_booking_split
+        split = calculate_booking_split(Decimal("100.00"), 1)
+        self.assertEqual(split["driver_amount"], Decimal("100.00"))
+        self.assertEqual(split["platform_fee"], Decimal("30.00"))
+        self.assertEqual(split["passenger_total"], Decimal("130.00"))
+
+    def test_multiple_seats_scale_driver_amount_and_fee(self):
+        from apps.finance.booking_test_workflow import calculate_booking_split
+        split = calculate_booking_split(Decimal("100.00"), 3)
+        self.assertEqual(split["driver_amount"], Decimal("300.00"))
+        self.assertEqual(split["platform_fee"], Decimal("90.00"))
+        self.assertEqual(split["passenger_total"], Decimal("390.00"))
