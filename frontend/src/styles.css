@@ -321,3 +321,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .wt-message-thread-head>div{min-width:0;display:grid;gap:6px}
 .wt-message-thread-head small{line-height:1.5}
 @media(max-width:760px){.wt-message-workspace{grid-template-columns:1fr}.wt-message-scroll{max-height:50vh;min-height:240px}.wt-message-compose{flex-direction:column}.wt-message-bubble{max-width:92%}}
+
+
+/* Improve contrast on journey detail, route preview and dashboard text */
+.wt-market-page,.wt-market-page .wt-panel,.wt-live-detail-grid,.wt-live-detail-main,.wt-live-booking-panel{color:#f6f8ff}
+.wt-breadcrumb,.wt-breadcrumb a,.wt-page-heading p,.wt-live-detail-main p,.wt-live-description,.wt-live-stop-list,.wt-live-stop-list span,.wt-summary-line span,.wt-detail-stats small,.wt-live-map-heading span,.wt-expense-note p{color:#c7d2eb!important;opacity:1}
+.wt-page-heading h1,.wt-live-detail-main h2,.wt-live-booking-panel h2,.wt-live-booking-panel h3,.wt-detail-stats b,.wt-summary-line b,.wt-live-driver-profile b,.wt-expense-note b{color:#fff!important;opacity:1}
+.wt-live-booking-panel>strong{color:#fff!important}
+.wt-live-booking-panel .wt-field>span,.wt-live-booking-panel .wt-field label{color:#eef3ff!important}
+.wt-live-booking-panel input,.wt-live-booking-panel select,.wt-live-booking-panel textarea{color:#fff!important;background:#0b1430!important;border-color:rgba(174,194,239,.42)!important}
+.wt-live-booking-panel input::placeholder,.wt-live-booking-panel textarea::placeholder{color:#aebbd9!important;opacity:1}
+.wt-detail-stats>div,.wt-price-summary,.wt-expense-note{border-color:rgba(170,190,235,.24)!important}
+.wt-market-footnote{line-height:1.65;font-size:12px}
