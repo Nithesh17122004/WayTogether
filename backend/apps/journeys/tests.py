@@ -722,6 +722,10 @@ class BookingApiTests(APITestCase):
         self.assertEqual(journey_response.data["available_seats"], 1)
 
     def test_pending_requests_do_not_lock_seats_but_approvals_cannot_oversell(self):
+        # ScopedRateThrottle state can survive between APITestCase instances in
+        # the shared test cache while test database user IDs are reused.
+        # Clear it so this test measures seat locking, not another test's rate.
+        cache.clear()
         driver = self.create_driver()
         vehicle = self.create_approved_vehicle(driver, seats=3)
         journey = self.create_journey(driver, vehicle, seats=2)
