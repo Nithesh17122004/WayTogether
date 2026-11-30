@@ -33,6 +33,7 @@ export type BookingRecord = {
   passenger_phone?: string | null;
   passenger_completed?: boolean;
   driver_completed?: boolean;
+  booking_payment_status?: "created" | "captured" | "failed" | null;
   test_payment_status?: "created" | "succeeded" | "failed" | null;
   test_workflow_enabled?: boolean;
 };
