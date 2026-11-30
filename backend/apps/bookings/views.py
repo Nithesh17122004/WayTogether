@@ -202,6 +202,14 @@ class BookingApproveView(APIView):
                         {"detail": "Only pending booking requests can be approved."},
                         status=status.HTTP_409_CONFLICT,
                     )
+                from django.conf import settings as django_settings
+                if getattr(django_settings, "BOOKING_TEST_MODE_ENABLED", False):
+                    from apps.finance.models import BookingTestPayment
+                    if not booking.payments.filter(status=BookingTestPayment.Status.SUCCEEDED).exists():
+                        return Response(
+                            {"detail": "A successful upfront test payment is required before the driver can approve this booking."},
+                            status=status.HTTP_402_PAYMENT_REQUIRED,
+                        )
                 if (
                     not booking.passenger.is_active
                     or not booking.passenger.is_email_verified
