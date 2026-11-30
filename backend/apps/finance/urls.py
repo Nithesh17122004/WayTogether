@@ -5,6 +5,11 @@ from .razorpay_views import (
     RazorpayPaymentFailureView,
     RazorpayPaymentVerifyView,
 )
+from .booking_test_views import (
+    BookingTestPaymentCreateView,
+    BookingTestPaymentResultView,
+    BookingTestPayoutListView,
+)
 from .views import (
     JourneyExpenseSettlementView,
     MyContributionListView,
@@ -14,6 +19,9 @@ from .views import (
 )
 
 urlpatterns = [
+    path("bookings/<int:booking_id>/test-payment/", BookingTestPaymentCreateView.as_view(), name="booking-test-payment-create"),
+    path("bookings/<int:booking_id>/completion/", BookingTestPaymentResultView.as_view(), name="booking-test-completion"),
+    path("payouts/test-ledger/", BookingTestPayoutListView.as_view(), name="booking-test-payout-ledger"),
     path("journeys/<int:journey_id>/settlement/", JourneyExpenseSettlementView.as_view(), name="journey-expense-settlement"),
     path("contributions/mine/", MyContributionListView.as_view(), name="my-contributions"),
     # Legacy sandbox routes remain available only when FINANCE_SANDBOX_ENABLED is explicitly enabled.
