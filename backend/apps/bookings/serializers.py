@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import serializers
 
 from .models import Booking
@@ -30,6 +31,7 @@ class BookingSerializer(serializers.ModelSerializer):
     passenger_completed = serializers.SerializerMethodField()
     driver_completed = serializers.SerializerMethodField()
     test_payment_status = serializers.SerializerMethodField()
+    test_workflow_enabled = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -42,7 +44,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "contact_details_released", "driver_phone", "passenger_phone",
             "status", "estimated_contribution_per_passenger",
             "estimated_contribution_total", "requested_at", "updated_at",
-            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "test_payment_status",
+            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "test_payment_status", "test_workflow_enabled",
         )
         read_only_fields = fields
 
@@ -77,7 +79,12 @@ class BookingSerializer(serializers.ModelSerializer):
     def get_driver_completed(self, obj):
         return bool(obj.driver_completed_at)
 
+    def get_test_workflow_enabled(self, obj):
+        return bool(getattr(settings, "BOOKING_TEST_MODE_ENABLED", False))
+
     def get_test_payment_status(self, obj):
+        if not getattr(settings, "BOOKING_TEST_MODE_ENABLED", False):
+            return None
         try:
             from apps.finance.models import BookingTestPayment
             payment = obj.payments.filter(status__in=[BookingTestPayment.Status.CREATED, BookingTestPayment.Status.SUCCEEDED, BookingTestPayment.Status.FAILED]).first()
