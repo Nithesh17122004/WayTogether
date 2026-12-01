@@ -13,6 +13,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.drivers.permissions import IsPlatformAdmin
+from apps.drivers.models import DriverProfile
+from apps.drivers.services import recompute_driver_status
 
 from .models import PassengerVerification, VerificationCode
 from .serializers import (
@@ -142,6 +144,36 @@ class LoginView(TokenObtainPairView):
 class RefreshView(TokenRefreshView):
     permission_classes = [AllowAny]
     throttle_scope = "login"
+
+
+class SwitchRoleView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        target = str(request.data.get("role", "")).strip().lower()
+        if target not in (User.Role.PASSENGER, User.Role.DRIVER):
+            return Response({"detail": "Choose Passenger or Driver."}, status=status.HTTP_400_BAD_REQUEST)
+        if request.user.role == User.Role.ADMIN:
+            return Response({"detail": "Administrator accounts cannot switch workspace roles."}, status=status.HTTP_403_FORBIDDEN)
+        if target == request.user.role:
+            return Response({"user": UserPublicSerializer(request.user).data})
+        if target == User.Role.DRIVER:
+            profile, _ = DriverProfile.objects.get_or_create(user=request.user)
+            # Switching starts the driver onboarding workspace. Publishing remains
+            # gated by the existing driver/vehicle verification permissions.
+            request.user.role = User.Role.DRIVER
+            request.user.save(update_fields=["role"])
+            recompute_driver_status(request.user)
+        else:
+            verification = PassengerVerification.objects.filter(user=request.user).first()
+            if not verification or verification.status != PassengerVerification.Status.APPROVED:
+                return Response(
+                    {"detail": "Complete and receive approval for passenger identity verification before switching to Passenger."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            request.user.role = User.Role.PASSENGER
+            request.user.save(update_fields=["role"])
+        return Response({"detail": "Workspace switched successfully.", "user": UserPublicSerializer(request.user).data})
 
 
 class CurrentUserView(APIView):
