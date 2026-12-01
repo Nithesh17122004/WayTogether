@@ -40,7 +40,9 @@ class PassengerVerificationStatusSerializer(serializers.ModelSerializer):
         if obj.status != PassengerVerification.Status.APPROVED or not obj.passenger_photo:
             return None
         from django.urls import reverse
-        return reverse("passenger-public-photo", kwargs={"user_id": obj.user_id})
+        url = reverse("passenger-public-photo", kwargs={"user_id": obj.user_id})
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
 
 
 class AdminPassengerVerificationSerializer(serializers.ModelSerializer):
