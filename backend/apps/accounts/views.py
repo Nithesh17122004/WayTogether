@@ -218,7 +218,7 @@ class PassengerVerificationView(APIView):
                 "review_note": "",
                 "uploads_enabled": settings.PRIVATE_MEDIA_STORAGE_READY,
             })
-        data = PassengerVerificationStatusSerializer(verification).data
+        data = PassengerVerificationStatusSerializer(verification, context={"request": request}).data
         data["uploads_enabled"] = settings.PRIVATE_MEDIA_STORAGE_READY
         return Response(data)
 
