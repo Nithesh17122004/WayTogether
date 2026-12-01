@@ -324,6 +324,21 @@ class BookingCancelView(APIView):
                 return Response({"detail": "You do not have permission to cancel this booking."}, status=403)
             if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
                 return Response({"detail": "This booking is no longer active."}, status=409)
+
+            # A verified payment locks cancellation; refunds must be handled by support.
+            from apps.finance.models import BookingRazorpayPayment, BookingTestPayment
+            razorpay_paid = BookingRazorpayPayment.objects.filter(
+                booking=booking, status=BookingRazorpayPayment.Status.CAPTURED
+            ).exists()
+            sandbox_paid = booking.payments.filter(
+                status=BookingTestPayment.Status.SUCCEEDED
+            ).exists()
+            if razorpay_paid or sandbox_paid:
+                return Response(
+                    {"detail": "This booking has a verified payment and cannot be cancelled here. Please contact WayTogether support for assistance."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+
             if journey_has_departed(journey):
                 return Response({"detail": "Bookings cannot be cancelled after the journey has departed."}, status=409)
 
