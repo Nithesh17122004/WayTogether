@@ -131,10 +131,18 @@ class BatchVerificationDocumentUploadView(APIView):
 
         serializers = []
         errors = []
+        seen = set()
         for index, item in enumerate(manifest):
             if not isinstance(item, dict):
                 errors.append({"index": index, "detail": "Invalid document entry."})
                 continue
+            document_type = str(item.get("document_type", ""))
+            vehicle_key = str(item.get("vehicle") or "")
+            identity = (document_type, vehicle_key)
+            if identity in seen:
+                errors.append({"index": index, "detail": "Only one file per document type and vehicle can be included in a batch."})
+                continue
+            seen.add(identity)
             file_key = str(item.get("file_key", ""))
             uploaded = request.FILES.get(file_key)
             if not file_key or uploaded is None:
