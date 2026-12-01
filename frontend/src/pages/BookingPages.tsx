@@ -95,8 +95,19 @@ export function PassengerBookingsContent() {
         <div className="wt-booking-card-head"><span>Booking #{booking.id}</span><BookingStatusPill status={booking.status}/></div>
         <h2>{booking.journey_origin} <ArrowRight size={15}/> {booking.journey_destination}</h2>
         <div className="wt-booking-meta"><span><CalendarDays size={13}/>{dateLabel(booking.travel_date)}</span><span><Clock3 size={13}/>{booking.departure_time.slice(0,5)}</span><span><Users size={13}/>{booking.seats_requested} seat(s)</span></div>
-        <div className="wt-booking-details"><span>Driver <b>{booking.driver_name}</b></span><span>Vehicle <b>{booking.vehicle_name}</b></span></div>
-        {booking.contact_details_released&&booking.driver_phone&&<div className="wt-verification-intro"><ShieldCheck/><div><b>Driver contact details</b><small><a href={"tel:"+booking.driver_phone}>{booking.driver_phone}</a> · shared after verified payment</small></div></div>}
+        <div className="wt-booking-details"><span>Driver <b>{booking.driver_name}</b></span><span>Vehicle <b>{booking.vehicle_name||"Details unlock after payment"}</b></span></div>
+        {booking.contact_details_released&&<div className="wt-contact-profile">
+          <div className="wt-contact-profile-head">
+            {booking.driver_photo_url?<img src={booking.driver_photo_url} alt={booking.driver_name+" profile"}/>:<span className="wt-contact-avatar">{booking.driver_name?.charAt(0)||"D"}</span>}
+            <div><b>{booking.driver_name}</b><small>Verified driver · contact shared after payment</small></div>
+          </div>
+          {booking.driver_phone&&<a className="wt-contact-phone" href={"tel:"+booking.driver_phone}>Phone: {booking.driver_phone}</a>}
+          <div className="wt-contact-vehicle"><b><CarFront size={15}/> Vehicle details</b>
+            <span>Vehicle name: {booking.vehicle_name||"—"}</span>
+            <span>Type: {booking.vehicle_type||"—"}{booking.vehicle_category?" · "+booking.vehicle_category:""}</span>
+            <span>Registration number: {booking.vehicle_registration_number||"—"}</span>
+          </div>
+        </div>}
         {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Complete the Razorpay payment to unlock the other participant’s contact details and private messages.</p>}
         {booking.request_message&&<p className="wt-booking-message">Your note: {booking.request_message}</p>}
         {booking.driver_response&&<p className="wt-booking-message driver">Driver response: {booking.driver_response}</p>}
@@ -106,7 +117,7 @@ export function PassengerBookingsContent() {
           {booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||booking.passenger_completed} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
         </div>}
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
-        <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel request</button>}</div>
+        <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&!booking.contact_details_released&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel request</button>}{booking.contact_details_released&&<span className="wt-booking-footnote">Paid bookings cannot be cancelled here. Contact support for assistance.</span>}</div>
       </article>)}</div>}
     <p className="wt-market-footnote">Passenger totals include the driver's published per-seat amount plus the separately disclosed 30% platform fee. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
   </div>;
@@ -162,8 +173,19 @@ export function DriverBookingRequestsContent() {
         <div className="wt-booking-card-head"><span>Booking #{booking.id}</span><BookingStatusPill status={booking.status}/></div>
         <h2>{booking.journey_origin} <ArrowRight size={15}/> {booking.journey_destination}</h2>
         <div className="wt-booking-meta"><span><CalendarDays size={13}/>{dateLabel(booking.travel_date)}</span><span><Clock3 size={13}/>{booking.departure_time.slice(0,5)}</span><span><Users size={13}/>{booking.seats_requested} seat(s) requested</span></div>
-        <div className="wt-booking-details"><span>Passenger <b>{booking.passenger_name}</b></span><span>Vehicle <b>{booking.vehicle_name}</b></span></div>
-        {booking.contact_details_released&&booking.passenger_phone&&<div className="wt-verification-intro"><ShieldCheck/><div><b>Passenger contact details</b><small><a href={"tel:"+booking.passenger_phone}>{booking.passenger_phone}</a> · shared after verified payment</small></div></div>}
+        <div className="wt-booking-details"><span>Passenger <b>{booking.passenger_name}</b></span><span>Vehicle <b>{booking.vehicle_name||"Details unlock after payment"}</b></span></div>
+        {booking.contact_details_released&&<div className="wt-contact-profile">
+          <div className="wt-contact-profile-head">
+            {booking.passenger_photo_url?<img src={booking.passenger_photo_url} alt={booking.passenger_name+" profile"}/>:<span className="wt-contact-avatar">{booking.passenger_name?.charAt(0)||"P"}</span>}
+            <div><b>{booking.passenger_name}</b><small>Verified passenger · contact shared after payment</small></div>
+          </div>
+          {booking.passenger_phone&&<a className="wt-contact-phone" href={"tel:"+booking.passenger_phone}>Phone: {booking.passenger_phone}</a>}
+          <div className="wt-contact-vehicle"><b><CarFront size={15}/> Journey vehicle</b>
+            <span>Vehicle name: {booking.vehicle_name||"—"}</span>
+            <span>Type: {booking.vehicle_type||"—"}{booking.vehicle_category?" · "+booking.vehicle_category:""}</span>
+            <span>Registration number: {booking.vehicle_registration_number||"—"}</span>
+          </div>
+        </div>}
         {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Phone numbers remain private until this confirmed booking has a successful, verified Razorpay payment.</p>}
         {booking.request_message&&<p className="wt-booking-message">Passenger note: {booking.request_message}</p>}
         {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform fee (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat</small></div>}
