@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     CurrentUserView,
+    SwitchRoleView,
     LoginView,
     RefreshView,
     RegisterView,
@@ -22,6 +23,7 @@ urlpatterns = [
     path("verification/request/", VerificationRequestView.as_view(), name="verification-request"),
     path("verification/confirm/", VerificationConfirmView.as_view(), name="verification-confirm"),
     path("me/", CurrentUserView.as_view(), name="current-user"),
+    path("switch-role/", SwitchRoleView.as_view(), name="switch-role"),
     path("passenger-verification/", PassengerVerificationView.as_view(), name="passenger-verification"),
     path("passenger-verification/<int:verification_id>/download/<str:document_type>/", PassengerVerificationDocumentDownloadView.as_view(), name="passenger-verification-download"),
     path("admin/passenger-verification/queue/", AdminPassengerVerificationQueueView.as_view(), name="admin-passenger-verification-queue"),
