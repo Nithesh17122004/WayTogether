@@ -478,6 +478,7 @@ type PassengerKycStatus = {
   review_note?: string;
   submitted_at?: string | null;
   reviewed_at?: string | null;
+  profile_photo_url?: string | null;
 };
 
 type AdminPassengerKycRecord = {
@@ -605,6 +606,7 @@ function PassengerVerificationPage() {
     {!loading&&!verification.uploads_enabled&&<div className="wt-market-notice info" role="status"><b>Identity uploads are temporarily unavailable.</b> WayTogether must finish configuring private persistent document storage before accepting identity files. Your selected documents have not been submitted or saved. Please do not retry until this notice disappears.</div>}
     {loading?<div className="wt-panel wt-verification-loading">Loading your verification status…</div>:<>
       {verification.review_note&&<div className="wt-market-notice info">Administrator note: {verification.review_note}</div>}
+      {verification.status==="approved"&&verification.profile_photo_url&&<div className="wt-panel wt-approved-profile-photo"><img src={verification.profile_photo_url} alt="Your approved passenger profile photo"/><div><b>Profile photo approved</b><small>Your verified face photo is now available as your passenger profile photo.</small></div></div>}
       <section className="wt-panel wt-verification-card">
         <div className="wt-panel-heading"><div><h2>Identity documents</h2><p>Submit a masked Aadhaar copy and a recent face photo.</p></div><StatusPill status={verification.status}/></div>
         <form className="wt-document-form" onSubmit={submit}>
