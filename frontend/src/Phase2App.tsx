@@ -360,6 +360,7 @@ function StatusPill({status}:{status:string}) {
 function ProfileContent({role}:{role:"Passenger"|"Driver"}) {
   const [user,setUser] = useState<AuthUser|null>(null);
   const [driverProfile,setDriverProfile] = useState<DriverProfileRecord|null>(null);
+  const [passengerPhotoUrl,setPassengerPhotoUrl] = useState<string|null>(null);
   const [firstName,setFirstName] = useState("");
   const [lastName,setLastName] = useState("");
   const [phone,setPhone] = useState("");
@@ -378,11 +379,16 @@ function ProfileContent({role}:{role:"Passenger"|"Driver"}) {
       try{
         const current=await getCurrentUser();
         let driverData:DriverProfileRecord|null=null;
+        let passengerPhoto:string|null=null;
         if(role==="Driver"){
           driverData=await apiRequest<DriverProfileRecord>("/drivers/profile/",{},true);
+        } else {
+          const passengerVerification=await apiRequest<PassengerKycStatus>("/auth/passenger-verification/",{},true);
+          passengerPhoto=passengerVerification.status==="approved"?passengerVerification.profile_photo_url??null:null;
         }
         if(!active)return;
         setUser(current);
+        setPassengerPhotoUrl(passengerPhoto);
         setFirstName(current.first_name??"");
         setLastName(current.last_name??"");
         setPhone(current.phone??"");
@@ -435,7 +441,7 @@ function ProfileContent({role}:{role:"Passenger"|"Driver"}) {
     {loading?<section className="wt-panel wt-profile-loading">Loading your account details…</section>:user&&<>
       <section className="wt-panel wt-profile-card">
         <div className="wt-profile-identity">
-          <span className="wt-profile-avatar">{initials}</span>
+          <span className="wt-profile-avatar">{role==="Driver"&&driverProfile?.driver_photo_url?<img src={driverProfile.driver_photo_url} alt="Approved driver profile"/>:role==="Passenger"&&passengerPhotoUrl?<img src={passengerPhotoUrl} alt="Approved passenger profile"/>:initials}</span>
           <span><b>{user.display_name||user.email}</b><small>{user.email}</small></span>
           <StatusPill status={user.is_email_verified?"approved":"pending"}/>
         </div>
