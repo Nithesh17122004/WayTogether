@@ -1,3 +1,5 @@
+import mimetypes
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -281,6 +283,30 @@ class PassengerVerificationView(APIView):
             },
             status=status.HTTP_201_CREATED if is_new else status.HTTP_200_OK,
         )
+
+
+class PublicPassengerPhotoView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, user_id):
+        verification = get_object_or_404(
+            PassengerVerification.objects.select_related("user"),
+            user_id=user_id,
+            status=PassengerVerification.Status.APPROVED,
+            user__is_active=True,
+            user__is_email_verified=True,
+        )
+        if not verification.passenger_photo:
+            raise Http404
+        try:
+            opened = verification.passenger_photo.open("rb")
+        except (FileNotFoundError, OSError, ValueError):
+            raise Http404("The approved passenger photo is unavailable.")
+        content_type = mimetypes.guess_type(verification.passenger_photo.name)[0] or "application/octet-stream"
+        response = FileResponse(opened, as_attachment=False, content_type=content_type)
+        response["Cache-Control"] = "public, max-age=300"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class PassengerVerificationDocumentDownloadView(APIView):
