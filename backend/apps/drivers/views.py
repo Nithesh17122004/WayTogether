@@ -1,4 +1,5 @@
 import mimetypes
+import json
 
 from django.conf import settings
 
@@ -107,6 +108,59 @@ class VerificationDocumentListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         DriverProfile.objects.get_or_create(user=self.request.user)
         serializer.save()
+
+
+class BatchVerificationDocumentUploadView(APIView):
+    permission_classes = [IsAuthenticated, IsDriverAccount]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        if not settings.PRIVATE_MEDIA_STORAGE_READY:
+            return Response(
+                {"detail": "Driver document uploads are disabled until private persistent file storage is configured."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        try:
+            manifest = json.loads(request.data.get("manifest", "[]"))
+        except (TypeError, ValueError):
+            return Response({"detail": "The document manifest must be valid JSON."}, status=status.HTTP_400_BAD_REQUEST)
+        if not isinstance(manifest, list) or not manifest:
+            return Response({"detail": "Choose at least one document before submitting."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(manifest) > 12:
+            return Response({"detail": "Submit no more than 12 documents in one batch."}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializers = []
+        errors = []
+        for index, item in enumerate(manifest):
+            if not isinstance(item, dict):
+                errors.append({"index": index, "detail": "Invalid document entry."})
+                continue
+            file_key = str(item.get("file_key", ""))
+            uploaded = request.FILES.get(file_key)
+            if not file_key or uploaded is None:
+                errors.append({"index": index, "detail": "A file is missing for this document."})
+                continue
+            payload = {
+                "document_type": item.get("document_type"),
+                "vehicle": item.get("vehicle") or None,
+                "expiry_date": item.get("expiry_date") or None,
+                "file": uploaded,
+            }
+            serializer = VerificationDocumentSerializer(data=payload, context={"request": request})
+            if not serializer.is_valid():
+                errors.append({"index": index, "errors": serializer.errors})
+            else:
+                serializers.append(serializer)
+        if errors:
+            return Response({"detail": "Some documents need attention. Nothing was submitted.", "errors": errors}, status=status.HTTP_400_BAD_REQUEST)
+
+        created = []
+        with transaction.atomic():
+            DriverProfile.objects.get_or_create(user=request.user)
+            for serializer in serializers:
+                created.append(serializer.save())
+        data = VerificationDocumentSerializer(created, many=True, context={"request": request}).data
+        return Response({"detail": f"{len(created)} documents submitted together for individual review.", "documents": data}, status=status.HTTP_201_CREATED)
 
 
 class SubmitVehicleVerificationView(APIView):
