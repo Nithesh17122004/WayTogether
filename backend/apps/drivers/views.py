@@ -300,15 +300,6 @@ class PublicDriverPhotoView(APIView):
         if not photo or not photo.file:
             raise Http404
 
-        # Only serve a verified driver's face photo while they have a published journey.
-        from apps.journeys.models import Journey
-        if not Journey.objects.filter(
-            driver_id=driver_id,
-            status=Journey.Status.PUBLISHED,
-            travel_date__gte=timezone.localdate(),
-        ).exists():
-            raise Http404
-
         try:
             opened = photo.file.open("rb")
         except (FileNotFoundError, OSError, ValueError):
