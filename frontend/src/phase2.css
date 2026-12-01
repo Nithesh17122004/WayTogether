@@ -1911,3 +1911,106 @@ body { background:#f5f7f8 !important; color:#263b4b; }
   .wt-market-dashboard-page .wt-booking-card,
   .wt-dashboard-content .wt-booking-card { padding: 16px; }
 }
+
+/* FINAL READABILITY OVERRIDES — workspace pages use many pale span/div labels,
+   so correct text elements directly rather than relying on inherited color. */
+.wt-dashboard .wt-market-dashboard-page,
+.wt-dashboard .wt-market-page,
+.wt-market-dashboard-page,
+.wt-market-page {
+  color: #24384b !important;
+  color-scheme: light;
+}
+.wt-dashboard .wt-market-dashboard-page :is(h1,h2,h3,h4,h5,h6),
+.wt-dashboard .wt-market-page :is(h1,h2,h3,h4,h5,h6),
+.wt-market-dashboard-page :is(h1,h2,h3,h4,h5,h6),
+.wt-market-page :is(h1,h2,h3,h4,h5,h6) {
+  color: #19364a !important;
+  -webkit-text-fill-color: #19364a !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(p,span,strong,b,em,small,label,legend,summary,dt,dd,th,td,li),
+.wt-dashboard .wt-market-page :is(p,span,strong,b,em,small,label,legend,summary,dt,dd,th,td,li),
+.wt-market-dashboard-page :is(p,span,strong,b,em,small,label,legend,summary,dt,dd,th,td,li),
+.wt-market-page :is(p,span,strong,b,em,small,label,legend,summary,dt,dd,th,td,li) {
+  color: #40596e !important;
+  -webkit-text-fill-color: #40596e !important;
+  opacity: 1 !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(.wt-eyebrow,.wt-section-label),
+.wt-dashboard .wt-market-page :is(.wt-eyebrow,.wt-section-label),
+.wt-market-dashboard-page :is(.wt-eyebrow,.wt-section-label),
+.wt-market-page :is(.wt-eyebrow,.wt-section-label) {
+  color: #16766f !important;
+  -webkit-text-fill-color: #16766f !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(a,a span),
+.wt-dashboard .wt-market-page :is(a,a span),
+.wt-market-dashboard-page :is(a,a span),
+.wt-market-page :is(a,a span) {
+  color: #08766f !important;
+  -webkit-text-fill-color: #08766f !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(button,button span,.wt-btn,.wt-btn span),
+.wt-dashboard .wt-market-page :is(button,button span,.wt-btn,.wt-btn span),
+.wt-market-dashboard-page :is(button,button span,.wt-btn,.wt-btn span),
+.wt-market-page :is(button,button span,.wt-btn,.wt-btn span) {
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+  opacity: 1 !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(.wt-btn-primary,.wt-btn-primary span),
+.wt-dashboard .wt-market-page :is(.wt-btn-primary,.wt-btn-primary span),
+.wt-market-dashboard-page :is(.wt-btn-primary,.wt-btn-primary span),
+.wt-market-page :is(.wt-btn-primary,.wt-btn-primary span) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(input,select,textarea),
+.wt-dashboard .wt-market-page :is(input,select,textarea),
+.wt-market-dashboard-page :is(input,select,textarea),
+.wt-market-page :is(input,select,textarea) {
+  color: #172b43 !important;
+  -webkit-text-fill-color: #172b43 !important;
+  background: #fff !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(input,textarea)::placeholder,
+.wt-dashboard .wt-market-page :is(input,textarea)::placeholder,
+.wt-market-dashboard-page :is(input,textarea)::placeholder,
+.wt-market-page :is(input,textarea)::placeholder {
+  color: #64798d !important;
+  -webkit-text-fill-color: #64798d !important;
+  opacity: 1 !important;
+}
+.wt-dashboard .wt-market-dashboard-page .wt-booking-status,
+.wt-dashboard .wt-market-dashboard-page .wt-status,
+.wt-market-dashboard-page .wt-booking-status,
+.wt-market-dashboard-page .wt-status {
+  color: #24465b !important;
+  -webkit-text-fill-color: #24465b !important;
+  opacity: 1 !important;
+}
+.wt-dashboard .wt-market-dashboard-page .wt-price-summary,
+.wt-market-dashboard-page .wt-price-summary {
+  background: #eef6f6 !important;
+  border-color: #c5dfdc !important;
+}
+.wt-dashboard .wt-market-dashboard-page .wt-price-summary *,
+.wt-market-dashboard-page .wt-price-summary * {
+  color: #36566a !important;
+  -webkit-text-fill-color: #36566a !important;
+  opacity: 1 !important;
+}
+.wt-dashboard .wt-market-dashboard-page .wt-price-summary :is(b,strong),
+.wt-market-dashboard-page .wt-price-summary :is(b,strong) {
+  color: #173b50 !important;
+  -webkit-text-fill-color: #173b50 !important;
+}
+.wt-dashboard .wt-market-dashboard-page .wt-price-summary .total *,
+.wt-market-dashboard-page .wt-price-summary .total * {
+  color: #08766f !important;
+  -webkit-text-fill-color: #08766f !important;
+}
+.wt-dashboard .wt-market-dashboard-page :is(.wt-verification-intro,.wt-market-notice,.wt-market-empty,.wt-booking-message,.wt-final-settlement),
+.wt-market-dashboard-page :is(.wt-verification-intro,.wt-market-notice,.wt-market-empty,.wt-booking-message,.wt-final-settlement) {
+  color: #36566a !important;
+}
