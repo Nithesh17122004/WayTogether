@@ -12,7 +12,14 @@ export type BookingRecord = {
   journey_status: "draft"|"published"|"cancelled"|"completed";
   driver_name: string;
   passenger_name: string;
-  vehicle_name: string;
+  vehicle_name: string | null;
+  vehicle_make?: string | null;
+  vehicle_model?: string | null;
+  vehicle_type?: string | null;
+  vehicle_category?: string | null;
+  vehicle_registration_number?: string | null;
+  driver_photo_url?: string | null;
+  passenger_photo_url?: string | null;
   seats_requested: number;
   request_message: string;
   driver_response: string;
