@@ -287,6 +287,7 @@ function DashboardLayout({role,children}:{role:"Passenger"|"Driver"|"Admin";chil
   const [authorised,setAuthorised]=useState(false);
   const [authError,setAuthError]=useState("");
   const [authRetry,setAuthRetry]=useState(0);
+  const [switchingRole,setSwitchingRole]=useState(false);
   const navigate=useNavigate();
   useEffect(()=>{
     let active=true;
@@ -311,11 +312,12 @@ function DashboardLayout({role,children}:{role:"Passenger"|"Driver"|"Admin";chil
     return()=>{active=false;};
   },[role,navigate,authRetry]);
   const signOut=async()=>{await logoutCurrentSession();navigate("/login",{replace:true});};
+  const switchRole=async()=>{const target=role==="Driver"?"passenger":"driver";setSwitchingRole(true);setAuthError("");try{await apiRequest<{detail:string;user:AuthUser}>("/auth/switch-role/",{method:"POST",body:JSON.stringify({role:target})},true);navigate(target==="driver"?"/dashboard/driver":"/dashboard/passenger",{replace:true});}catch(err){setAuthError(err instanceof Error?err.message:"Could not switch workspace.");}finally{setSwitchingRole(false);}};
   const links=role==="Driver"?[{label:"Overview",to:"/dashboard/driver",icon:LayoutDashboard},{label:"My journeys",to:"/dashboard/driver/journeys",icon:CarFront},{label:"Booking requests",to:"/dashboard/driver/bookings",icon:Users},{label:"Expense records",to:"/dashboard/driver/finance",icon:Wallet},{label:"Messages",to:"/dashboard/driver/messages",icon:MessageCircle},{label:"Notifications",to:"/dashboard/driver/notifications",icon:Bell},{label:"Safety centre",to:"/dashboard/driver/safety",icon:ShieldCheck},{label:"Reviews",to:"/dashboard/driver/reviews",icon:Star},{label:"Vehicle & documents",to:"/driver/verification",icon:FileCheck2},{label:"Profile",to:"/dashboard/driver/profile",icon:Settings}]:role==="Admin"?[{label:"Overview",to:"/admin",icon:LayoutDashboard},{label:"Users",to:"/admin/users",icon:Users},{label:"Driver documents",to:"/admin/verification",icon:FileCheck2},{label:"Passenger identity",to:"/admin/passenger-verification",icon:ShieldCheck},{label:"Journeys",to:"/admin/journeys",icon:CarFront},{label:"Bookings",to:"/admin/bookings",icon:CalendarDays},{label:"Expense ledger",to:"/admin/finance",icon:Wallet},{label:"Safety reports",to:"/admin/safety",icon:ShieldCheck},{label:"Database cleanup",to:"/admin/database-cleanup",icon:ShieldCheck}]:passengerMenu;
   if(!authorised)return <main className="wt-auth-wait" role={authError ? "alert" : "status"}>
     {authError ? <div><p>{authError}</p><button className="wt-btn wt-btn-primary" type="button" onClick={()=>setAuthRetry(value=>value+1)}>Try again</button></div> : "Checking your account access…"}
   </main>;
-  return <div className="wt-dashboard"><aside className={open?"wt-sidebar is-open":"wt-sidebar"}><div className="wt-sidebar-brand"><Brand/><button onClick={()=>setOpen(false)} aria-label="Close menu"><X/></button></div><div className="wt-side-label">{role} workspace</div><nav>{links.map(item=>{const Icon=item.icon;return <NavLink key={item.label} to={item.to} end className={({isActive})=>isActive?"active":""} onClick={()=>setOpen(false)}><Icon size={17}/>{item.label}</NavLink>;})}</nav><div className="wt-sidebar-bottom"><Link to="/"><Compass size={16}/> View public website</Link><button type="button" onClick={()=>void signOut()}><LogOut size={16}/> Sign out</button></div></aside><div className="wt-dashboard-main"><header className="wt-dashboard-top"><button className="wt-dash-menu" onClick={()=>setOpen(true)} aria-label="Open dashboard menu"><Menu/></button><div className="wt-dash-top-title"><span>WayTogether / {role}</span><b>{role} dashboard</b></div><div className="wt-dash-top-actions"><button aria-label="Help"><CircleHelp/></button><Link to={role==="Driver"?"/dashboard/driver/notifications":role==="Passenger"?"/dashboard/passenger/notifications":"/admin"} aria-label="Notifications"><Bell/></Link><span className="wt-small-user">{role==="Driver"?"AK":role==="Admin"?"AD":"MR"}</span></div></header><main className="wt-dashboard-content">{children}</main></div></div>;
+  return <div className="wt-dashboard"><aside className={open?"wt-sidebar is-open":"wt-sidebar"}><div className="wt-sidebar-brand"><Brand/><button onClick={()=>setOpen(false)} aria-label="Close menu"><X/></button></div><div className="wt-side-label">{role} workspace</div><nav>{links.map(item=>{const Icon=item.icon;return <NavLink key={item.label} to={item.to} end className={({isActive})=>isActive?"active":""} onClick={()=>setOpen(false)}><Icon size={17}/>{item.label}</NavLink>;})}</nav><div className="wt-sidebar-bottom"><Link to="/"><Compass size={16}/> View public website</Link><button type="button" onClick={()=>void signOut()}><LogOut size={16}/> Sign out</button></div></aside><div className="wt-dashboard-main"><header className="wt-dashboard-top"><button className="wt-dash-menu" onClick={()=>setOpen(true)} aria-label="Open dashboard menu"><Menu/></button><div className="wt-dash-top-title"><span>WayTogether / {role}</span><b>{role} dashboard</b></div><div className="wt-dash-top-actions">{role!=="Admin"&&<button className="wt-role-switch" type="button" onClick={()=>void switchRole()} disabled={switchingRole}>{switchingRole?"Switching…":role==="Driver"?"Switch to Passenger":"Switch to Driver"}</button>}<button aria-label="Help"><CircleHelp/></button><Link to={role==="Driver"?"/dashboard/driver/notifications":role==="Passenger"?"/dashboard/passenger/notifications":"/admin"} aria-label="Notifications"><Bell/></Link><span className="wt-small-user">{role==="Driver"?"AK":role==="Admin"?"AD":"MR"}</span></div></header><main className="wt-dashboard-content">{children}</main></div></div>;
 }
 
 type DriverProfileRecord = {
@@ -679,9 +681,7 @@ function DriverVerificationPage() {
   const [notice,setNotice] = useState("");
   const [selectedVehicle,setSelectedVehicle] = useState("");
   const [editingVehicleId,setEditingVehicleId] = useState<number|null>(null);
-  const [documentType,setDocumentType] = useState("driver_license");
-  const [file,setFile] = useState<File | null>(null);
-  const [expiryDate,setExpiryDate] = useState("");
+  const [pendingUploads,setPendingUploads] = useState<Record<string,{file:File;vehicle:string;expiryDate:string}>>({});
   const emptyVehicleForm = () => ({
     registration_number:"",make:"",model:"",manufacture_year:String(new Date().getFullYear()-2),
     colour:"",vehicle_category:"four_wheeler",vehicle_type:"sedan",passenger_seats:"3",private_use_attested:false,
@@ -749,27 +749,37 @@ function DriverVerificationPage() {
     });
   };
 
-  const uploadDocument = async (event:FormEvent<HTMLFormElement>) => {
+  const setPendingFile = (key:string,file:File|null,vehicle:string,expiryDate:string) => {
+    setPendingUploads(current => {
+      const next={...current};
+      if(file) next[key]={file,vehicle,expiryDate}; else delete next[key];
+      return next;
+    });
+  };
+
+  const uploadDocumentBatch = async (event:FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!profile?.uploads_enabled) { setError("Private persistent file storage is not configured. Driver documents have not been uploaded."); return; }
-    if (!file) { setError("Choose a PDF, JPG or PNG document."); return; }
-    const needsVehicle = !["driver_license","driver_photo"].includes(documentType);
-    if (needsVehicle && !selectedVehicle) { setError("Add and select a vehicle first."); return; }
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const body = new FormData();
-      body.append("document_type",documentType);
-      body.append("file",file);
-      if (needsVehicle) body.append("vehicle",selectedVehicle);
-      if (expiryDate) body.append("expiry_date",expiryDate);
-      const result = await apiRequest<DriverDocumentRecord>("/drivers/documents/",{method:"POST",body},true);
-      setNotice((documentLabels[result.document_type] ?? "Document") + " uploaded. Its review status is pending.");
-      setFile(null); setExpiryDate("");
-      const input = document.getElementById("wt-driver-document-file") as HTMLInputElement | null;
-      if (input) input.value = "";
+    const entries=Object.entries(pendingUploads);
+    if(!entries.length){setError("Choose at least one document before submitting the batch.");return;}
+    if(entries.some(([key,item])=>!["driver_license","driver_photo"].includes(key)&&!item.vehicle)){
+      setError("Select a vehicle for every RC, insurance or other vehicle document.");return;
+    }
+    setBusy(true);setError("");setNotice("");
+    try{
+      const body=new FormData();
+      const manifest=entries.map(([key,item],index)=>{
+        const fileKey="document_"+index;
+        body.append(fileKey,item.file);
+        return {document_type:key,vehicle:item.vehicle||null,expiry_date:item.expiryDate||null,file_key:fileKey};
+      });
+      body.append("manifest",JSON.stringify(manifest));
+      const result=await apiRequest<{detail:string;documents:DriverDocumentRecord[]}>("/drivers/documents/batch/",{method:"POST",body},true);
+      setNotice(result.detail+" Each document will retain its own administrator review status.");
+      setPendingUploads({});
       await load();
-    } catch(err) { setError(err instanceof Error ? err.message : "Document upload failed."); }
-    finally { setBusy(false); }
+    }catch(err){setError(err instanceof Error?err.message:"Document batch submission failed.");}
+    finally{setBusy(false);}
   };
 
   const currentDocs = documents.filter(doc=>doc.is_current);
@@ -824,19 +834,29 @@ function DriverVerificationPage() {
 
       <section className="wt-panel wt-verification-card">
         <div className="wt-panel-heading"><div><h2>Upload verification documents</h2><p>Accepted file formats: PDF, JPG or PNG. Maximum file size: 8 MB per document.</p></div></div>
-        <form className="wt-document-form" onSubmit={uploadDocument}>
-          <label className="wt-field"><span>Document type</span><select value={documentType} onChange={e=>setDocumentType(e.target.value)}>{Object.entries(documentLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-          {!["driver_license","driver_photo"].includes(documentType)&&<label className="wt-field"><span>Vehicle</span><select value={selectedVehicle} onChange={e=>setSelectedVehicle(e.target.value)} required><option value="">Select a vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.registration_number} · {v.make} {v.model}</option>)}</select></label>}
-          <label className="wt-field"><span>Expiry date (where applicable)</span><input type="date" min={new Date().toISOString().slice(0,10)} value={expiryDate} onChange={e=>setExpiryDate(e.target.value)}/></label>
-          <label className="wt-field wt-file-field"><span>Select document file</span><input id="wt-driver-document-file" type="file" accept={documentType==="driver_photo"?".jpg,.jpeg,.png,image/jpeg,image/png":".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"} onChange={e=>setFile(e.target.files?.[0]??null)} required/><small>{file ? file.name : "Choose a file from your device"}</small></label>
-          <button className="wt-btn wt-btn-primary" disabled={busy||!profile?.uploads_enabled||(!vehicles.length&&!["driver_license","driver_photo"].includes(documentType))}>Upload document <ArrowUpRight size={15}/></button>
+        <form className="wt-document-form wt-document-batch-form" onSubmit={uploadDocumentBatch}>
+          <div className="wt-market-notice info"><b>Upload everything together.</b> Select the required files below, add any optional supporting documents, then submit once. Files are sent in one private batch; administrators still review each document separately.</div>
+          {[
+            {key:"driver_license",label:"Driving licence",vehicle:false,expiry:true,accept:".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"},
+            {key:"driver_photo",label:"Driver face photo",vehicle:false,expiry:false,accept:".jpg,.jpeg,.png,image/jpeg,image/png"},
+            {key:"vehicle_registration",label:"Vehicle registration certificate (RC)",vehicle:true,expiry:false,accept:".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"},
+            {key:"insurance",label:"Insurance certificate",vehicle:true,expiry:true,accept:".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"},
+            {key:"pollution_certificate",label:"Pollution certificate (optional)",vehicle:true,expiry:true,accept:".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"},
+            {key:"vehicle_photo",label:"Vehicle photograph (optional)",vehicle:true,expiry:false,accept:".jpg,.jpeg,.png,image/jpeg,image/png"},
+          ].map(item=><div className="wt-batch-upload-row" key={item.key}>
+            <div className="wt-batch-upload-heading"><b>{item.label}</b>{item.key==="driver_license"||item.key==="driver_photo"||item.key==="vehicle_registration"||item.key==="insurance"?<span>Required</span>:<small>Optional</small>}</div>
+            {item.vehicle&&<label className="wt-field"><span>Vehicle</span><select value={pendingUploads[item.key]?.vehicle??selectedVehicle} onChange={e=>{const old=pendingUploads[item.key];if(old)setPendingFile(item.key,old.file,e.target.value,old.expiryDate);else setSelectedVehicle(e.target.value);}} required={Boolean(pendingUploads[item.key])}><option value="">Select a vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.registration_number} · {v.make} {v.model}</option>)}</select></label>}
+            {item.expiry&&<label className="wt-field"><span>Expiry date (if applicable)</span><input type="date" min={new Date().toISOString().slice(0,10)} value={pendingUploads[item.key]?.expiryDate??""} onChange={e=>{const old=pendingUploads[item.key];if(old)setPendingFile(item.key,old.file,old.vehicle,e.target.value);}}/></label>}
+            <label className="wt-field wt-file-field"><span>Select file</span><input type="file" accept={item.accept} onChange={e=>setPendingFile(item.key,e.target.files?.[0]??null,item.vehicle?(pendingUploads[item.key]?.vehicle??selectedVehicle):"",pendingUploads[item.key]?.expiryDate??"")}/><small>{pendingUploads[item.key]?.file.name??"Choose PDF, JPG or PNG (maximum 8 MB)"}</small></label>
+          </div>)}
+          <button className="wt-btn wt-btn-primary" disabled={busy||!profile?.uploads_enabled||!Object.keys(pendingUploads).length||!vehicles.length&&Object.keys(pendingUploads).some(key=>!["driver_license","driver_photo"].includes(key))}>{busy?"Submitting batch…":"Submit all selected documents"} <ArrowUpRight size={15}/></button>
         </form>
-        <div className="wt-required-docs"><b>Required documents for driver verification</b><small>Each required file is sent to the admin queue immediately after upload. Every file is approved or rejected independently.</small><div className="wt-required-grid">{requiredDriverRows.map(item=><span key={item.label}>{item.label} <StatusPill status={item.status}/></span>)}</div><b>Required documents for {vehicles.find(v=>String(v.id)===selectedVehicle)?.registration_number??"selected vehicle"}</b><div className="wt-required-grid">{selectedVehicleRows.map(item=><span key={item.label}>{item.label} <StatusPill status={item.status}/></span>)}</div><small>Mandatory: driver licence, driver face photo, RC and insurance. Optional: pollution certificate and vehicle photograph. Overall verification stays pending until all required documents are approved.</small></div>
+        <div className="wt-required-docs"><b>Required documents for driver verification</b><small>Submit the selected files together. Every document remains independently reviewable by administrators.</small><div className="wt-required-grid">{requiredDriverRows.map(item=><span key={item.label}>{item.label} <StatusPill status={item.status}/></span>)}</div><b>Required documents for {vehicles.find(v=>String(v.id)===selectedVehicle)?.registration_number??"selected vehicle"}</b><div className="wt-required-grid">{selectedVehicleRows.map(item=><span key={item.label}>{item.label} <StatusPill status={item.status}/></span>)}</div><small>Mandatory: driver licence, driver face photo, RC and insurance. Optional: pollution certificate and vehicle photograph. Overall verification stays pending until all required documents are approved.</small></div>
         {currentDocs.length>0&&<div className="wt-document-list"><b>Uploaded documents</b>{currentDocs.map(doc=><div className="wt-document-row" key={doc.id}><FileCheck2 size={17}/><span><b>{documentLabels[doc.document_type]??doc.document_type}</b><small>{doc.original_file_name} · {doc.vehicle_registration??"Driver document"}{doc.review_note ? " · " + doc.review_note : ""}</small></span><StatusPill status={doc.review_status}/><button className="wt-link-button" type="button" onClick={async()=>{try{await downloadPrivateFile("/drivers/documents/"+doc.id+"/download/",doc.original_file_name);}catch(err){setError(err instanceof Error?err.message:"Download failed.");}}}>Download</button></div>)}</div>}
       </section>
 
       <section className="wt-panel wt-submit-verification">
-        <div><h3>Verification progress</h3><p>There is no separate bundle-submit step. Uploads enter the admin review queue one at a time, and each decision updates your progress.</p></div>
+        <div><h3>Verification progress</h3><p>Your document batch is submitted in one action. Each document keeps its own review status, and driver publishing stays locked until all required driver and vehicle checks are approved.</p></div>
         {vehicles.length===0?<span className="wt-muted">Add your privately used vehicle first.</span>:vehicles.map(vehicle=><div className="wt-submit-row" key={vehicle.id}><span><b>{vehicle.registration_number} · {vehicle.make} {vehicle.model}</b><small>RC: {currentDocumentStatus("vehicle_registration",String(vehicle.id)).replaceAll("_"," ")} · Insurance: {currentDocumentStatus("insurance",String(vehicle.id)).replaceAll("_"," ")}</small></span><StatusPill status={vehicle.verification_status}/><button className="wt-link-button" type="button" onClick={()=>setSelectedVehicle(String(vehicle.id))}>View documents</button></div>)}
       </section>
     </>}
