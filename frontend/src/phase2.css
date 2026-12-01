@@ -1772,3 +1772,142 @@ body { background:#f5f7f8 !important; color:#263b4b; }
 .wt-approved-profile-photo div{display:grid;gap:4px}.wt-approved-profile-photo small{color:var(--wt-muted,#667085)}
 
 .wt-profile-avatar{overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.wt-profile-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+/* Global contrast correction for light workspace surfaces.
+   Keep the public dark hero and dark form controls unchanged. */
+.wt-market-page,
+.wt-market-dashboard-page,
+.wt-dashboard-content {
+  color: #24384b;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.wt-market-page :is(h1,h2,h3,h4,h5,h6),
+.wt-market-dashboard-page :is(h1,h2,h3,h4,h5,h6),
+.wt-dashboard-content :is(h1,h2,h3,h4,h5,h6) {
+  color: #19364a !important;
+}
+.wt-market-page :is(p,li,label,dt,dd),
+.wt-market-dashboard-page :is(p,li,label,dt,dd),
+.wt-dashboard-content :is(p,li,label,dt,dd) {
+  color: #425b70 !important;
+}
+.wt-market-page :is(small,.wt-muted,.wt-admin-muted,.wt-market-footnote,.wt-breadcrumb,.wt-booking-meta,.wt-booking-details span),
+.wt-market-dashboard-page :is(small,.wt-muted,.wt-admin-muted,.wt-market-footnote,.wt-breadcrumb,.wt-booking-meta,.wt-booking-details span),
+.wt-dashboard-content :is(small,.wt-muted,.wt-admin-muted,.wt-market-footnote,.wt-breadcrumb,.wt-booking-meta,.wt-booking-details span) {
+  color: #526b80 !important;
+}
+.wt-market-page :is(.wt-eyebrow,.wt-section-label),
+.wt-market-dashboard-page :is(.wt-eyebrow,.wt-section-label),
+.wt-dashboard-content :is(.wt-eyebrow,.wt-section-label) {
+  color: #247b78 !important;
+}
+.wt-market-page :is(a:not(.wt-btn),.wt-text-link,.wt-link-button),
+.wt-market-dashboard-page :is(a:not(.wt-btn),.wt-text-link,.wt-link-button),
+.wt-dashboard-content :is(a:not(.wt-btn),.wt-text-link,.wt-link-button) {
+  color: #16766f !important;
+}
+.wt-market-page :is(.wt-panel,.wt-booking-card,.wt-journey-card,.wt-admin-panel,.wt-admin-cleanup-panel,.wt-admin-cleanup-confirm,.wt-finance-card),
+.wt-market-dashboard-page :is(.wt-panel,.wt-booking-card,.wt-journey-card,.wt-admin-panel,.wt-admin-cleanup-panel,.wt-admin-cleanup-confirm,.wt-finance-card),
+.wt-dashboard-content :is(.wt-panel,.wt-booking-card,.wt-journey-card,.wt-admin-panel,.wt-admin-cleanup-panel,.wt-admin-cleanup-confirm,.wt-finance-card) {
+  color: #263d51;
+}
+.wt-market-page :is(.wt-card-top>span:first-child,.wt-booking-card-head>span:first-child,.wt-booking-details span,.wt-admin-table-empty,.wt-admin-state),
+.wt-market-dashboard-page :is(.wt-card-top>span:first-child,.wt-booking-card-head>span:first-child,.wt-booking-details span,.wt-admin-table-empty,.wt-admin-state),
+.wt-dashboard-content :is(.wt-card-top>span:first-child,.wt-booking-card-head>span:first-child,.wt-booking-details span,.wt-admin-table-empty,.wt-admin-state) {
+  color: #526b80 !important;
+}
+.wt-market-page :is(.wt-journey-card h2,.wt-booking-card h2,.wt-booking-details b,.wt-live-card-bottom b,.wt-live-driver-profile b,.wt-detail-stats b,.wt-price-summary b,.wt-finance-share b,.wt-admin-cleanup-counts b),
+.wt-market-dashboard-page :is(.wt-journey-card h2,.wt-booking-card h2,.wt-booking-details b,.wt-live-card-bottom b,.wt-live-driver-profile b,.wt-detail-stats b,.wt-price-summary b,.wt-finance-share b,.wt-admin-cleanup-counts b),
+.wt-dashboard-content :is(.wt-journey-card h2,.wt-booking-card h2,.wt-booking-details b,.wt-live-card-bottom b,.wt-live-driver-profile b,.wt-detail-stats b,.wt-price-summary b,.wt-finance-share b,.wt-admin-cleanup-counts b) {
+  color: #19364a !important;
+}
+.wt-market-page :is(.wt-booking-status,.wt-status-draft,.wt-status-published,.wt-status-cancelled,.wt-admin-state,.wt-sample-tag),
+.wt-market-dashboard-page :is(.wt-booking-status,.wt-status-draft,.wt-status-published,.wt-status-cancelled,.wt-admin-state,.wt-sample-tag),
+.wt-dashboard-content :is(.wt-booking-status,.wt-status-draft,.wt-status-published,.wt-status-cancelled,.wt-admin-state,.wt-sample-tag) {
+  font-weight: 750;
+  border: 1px solid rgba(51,82,111,.16);
+}
+.wt-market-page :is(.wt-btn,.wt-btn-primary,.wt-btn-outline,.wt-btn-ghost,.wt-btn-white),
+.wt-market-dashboard-page :is(.wt-btn,.wt-btn-primary,.wt-btn-outline,.wt-btn-ghost,.wt-btn-white),
+.wt-dashboard-content :is(.wt-btn,.wt-btn-primary,.wt-btn-outline,.wt-btn-ghost,.wt-btn-white) {
+  font-weight: 750;
+}
+.wt-market-page :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+.wt-market-dashboard-page :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+.wt-dashboard-content :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  color: #172b43 !important;
+  background-color: #fff !important;
+  border-color: #b8c8d8 !important;
+}
+.wt-market-page :is(input,textarea)::placeholder,
+.wt-market-dashboard-page :is(input,textarea)::placeholder,
+.wt-dashboard-content :is(input,textarea)::placeholder {
+  color: #64798d !important;
+  opacity: 1;
+}
+.wt-market-page :is(input,select,textarea):focus,
+.wt-market-dashboard-page :is(input,select,textarea):focus,
+.wt-dashboard-content :is(input,select,textarea):focus {
+  border-color: #238b83 !important;
+  box-shadow: 0 0 0 3px rgba(35,139,131,.16);
+}
+.wt-market-page .wt-field>span,
+.wt-market-dashboard-page .wt-field>span,
+.wt-dashboard-content .wt-field>span {
+  color: #344e63 !important;
+}
+.wt-market-page .wt-table-wrap :is(th,td),
+.wt-market-dashboard-page .wt-table-wrap :is(th,td),
+.wt-dashboard-content .wt-table-wrap :is(th,td) {
+  color: #344e63 !important;
+}
+.wt-market-page .wt-table-wrap th,
+.wt-market-dashboard-page .wt-table-wrap th,
+.wt-dashboard-content .wt-table-wrap th {
+  background: #f1f5f8;
+  color: #29475d !important;
+  font-weight: 800;
+}
+.wt-market-page .wt-table-wrap td b,
+.wt-market-dashboard-page .wt-table-wrap td b,
+.wt-dashboard-content .wt-table-wrap td b {
+  color: #18364b !important;
+}
+.wt-market-page .wt-price-summary,
+.wt-market-dashboard-page .wt-price-summary,
+.wt-dashboard-content .wt-price-summary {
+  background: #f1f7f7;
+  border-color: #c6dedb;
+}
+.wt-market-page .wt-price-summary :is(div,.total),
+.wt-market-dashboard-page .wt-price-summary :is(div,.total),
+.wt-dashboard-content .wt-price-summary :is(div,.total) {
+  color: #40596d !important;
+}
+.wt-market-page .wt-price-summary b,
+.wt-market-dashboard-page .wt-price-summary b,
+.wt-dashboard-content .wt-price-summary b {
+  color: #173b50 !important;
+}
+.wt-market-page .wt-price-summary .total b,
+.wt-market-dashboard-page .wt-price-summary .total b,
+.wt-dashboard-content .wt-price-summary .total b {
+  color: #14776f !important;
+}
+.wt-market-page .wt-admin-cleanup-complete :is(h2,p),
+.wt-market-dashboard-page .wt-admin-cleanup-complete :is(h2,p),
+.wt-dashboard-content .wt-admin-cleanup-complete :is(h2,p) {
+  color: #23465a !important;
+}
+@media (max-width: 640px) {
+  .wt-market-page,
+  .wt-market-dashboard-page,
+  .wt-dashboard-content { font-size: 15px; line-height: 1.65; }
+  .wt-market-page :is(p,li,small),
+  .wt-market-dashboard-page :is(p,li,small),
+  .wt-dashboard-content :is(p,li,small) { line-height: 1.6; }
+  .wt-market-page .wt-booking-card,
+  .wt-market-dashboard-page .wt-booking-card,
+  .wt-dashboard-content .wt-booking-card { padding: 16px; }
+}
