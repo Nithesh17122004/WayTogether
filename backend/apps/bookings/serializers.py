@@ -20,6 +20,13 @@ class BookingSerializer(serializers.ModelSerializer):
     driver_name = serializers.CharField(source="journey.driver.display_name", read_only=True)
     passenger_name = serializers.CharField(source="passenger.display_name", read_only=True)
     vehicle_name = serializers.SerializerMethodField()
+    vehicle_make = serializers.SerializerMethodField()
+    vehicle_model = serializers.SerializerMethodField()
+    vehicle_type = serializers.SerializerMethodField()
+    vehicle_category = serializers.SerializerMethodField()
+    vehicle_registration_number = serializers.SerializerMethodField()
+    driver_photo_url = serializers.SerializerMethodField()
+    passenger_photo_url = serializers.SerializerMethodField()
     driver_amount_per_passenger = serializers.DecimalField(source="journey.driver_amount_per_passenger", max_digits=9, decimal_places=2, read_only=True)
     platform_fee_per_passenger = serializers.DecimalField(source="journey.platform_fee_per_passenger", max_digits=9, decimal_places=2, read_only=True)
     passenger_total_per_passenger = serializers.DecimalField(source="journey.passenger_total_per_passenger", max_digits=9, decimal_places=2, read_only=True)
@@ -39,7 +46,9 @@ class BookingSerializer(serializers.ModelSerializer):
         fields = (
             "id", "journey_id", "journey_origin", "journey_destination",
             "travel_date", "departure_time", "journey_status", "driver_name", "passenger_name",
-            "vehicle_name", "seats_requested", "request_message", "driver_response",
+            "vehicle_name", "vehicle_make", "vehicle_model", "vehicle_type",
+            "vehicle_category", "vehicle_registration_number", "driver_photo_url",
+            "passenger_photo_url", "seats_requested", "request_message", "driver_response",
             "driver_amount_per_passenger", "platform_fee_per_passenger",
             "passenger_total_per_passenger", "driver_amount_total", "platform_fee_total",
             "contact_details_released", "driver_phone", "passenger_phone",
@@ -63,8 +72,12 @@ class BookingSerializer(serializers.ModelSerializer):
             return False
         if request.user.id not in (obj.passenger_id, obj.journey.driver_id):
             return False
-        from apps.finance.models import BookingRazorpayPayment
-        return BookingRazorpayPayment.objects.filter(booking_id=obj.pk, status=BookingRazorpayPayment.Status.CAPTURED).exists()
+        from apps.finance.models import BookingRazorpayPayment, BookingTestPayment
+        razorpay_paid = BookingRazorpayPayment.objects.filter(
+            booking_id=obj.pk, status=BookingRazorpayPayment.Status.CAPTURED
+        ).exists()
+        sandbox_paid = obj.payments.filter(status=BookingTestPayment.Status.SUCCEEDED).exists()
+        return razorpay_paid or sandbox_paid
 
     def get_contact_details_released(self, obj):
         return self._contact_details_are_released(obj)
@@ -99,6 +112,45 @@ class BookingSerializer(serializers.ModelSerializer):
         except Exception:
             return None
 
+    def _released_vehicle(self, obj):
+        return obj.journey.vehicle if self._contact_details_are_released(obj) else None
+
     def get_vehicle_name(self, obj):
-        vehicle = obj.journey.vehicle
-        return vehicle.get_vehicle_type_display()
+        vehicle = self._released_vehicle(obj)
+        return f"{vehicle.make} {vehicle.model}".strip() if vehicle else None
+
+    def get_vehicle_make(self, obj):
+        vehicle = self._released_vehicle(obj)
+        return vehicle.make if vehicle else None
+
+    def get_vehicle_model(self, obj):
+        vehicle = self._released_vehicle(obj)
+        return vehicle.model if vehicle else None
+
+    def get_vehicle_type(self, obj):
+        vehicle = self._released_vehicle(obj)
+        return vehicle.get_vehicle_type_display() if vehicle else None
+
+    def get_vehicle_category(self, obj):
+        vehicle = self._released_vehicle(obj)
+        return vehicle.get_vehicle_category_display() if vehicle else None
+
+    def get_vehicle_registration_number(self, obj):
+        vehicle = self._released_vehicle(obj)
+        return vehicle.registration_number if vehicle else None
+
+    def get_driver_photo_url(self, obj):
+        if not self._contact_details_are_released(obj):
+            return None
+        from django.urls import reverse
+        request = self.context.get("request")
+        url = reverse("driver-public-photo", kwargs={"driver_id": obj.journey.driver_id})
+        return request.build_absolute_uri(url) if request else url
+
+    def get_passenger_photo_url(self, obj):
+        if not self._contact_details_are_released(obj):
+            return None
+        from django.urls import reverse
+        request = self.context.get("request")
+        url = reverse("passenger-public-photo", kwargs={"user_id": obj.passenger_id})
+        return request.build_absolute_uri(url) if request else url
