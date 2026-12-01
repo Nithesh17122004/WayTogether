@@ -20,12 +20,13 @@ class PassengerVerificationUploadSerializer(serializers.Serializer):
 class PassengerVerificationStatusSerializer(serializers.ModelSerializer):
     has_masked_aadhaar_document = serializers.SerializerMethodField()
     has_passenger_photo = serializers.SerializerMethodField()
+    profile_photo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = PassengerVerification
         fields = (
             "status", "review_note", "submitted_at", "reviewed_at",
-            "has_masked_aadhaar_document", "has_passenger_photo",
+            "has_masked_aadhaar_document", "has_passenger_photo", "profile_photo_url",
         )
         read_only_fields = fields
 
@@ -34,6 +35,14 @@ class PassengerVerificationStatusSerializer(serializers.ModelSerializer):
 
     def get_has_passenger_photo(self, obj):
         return bool(obj.passenger_photo)
+
+    def get_profile_photo_url(self, obj):
+        if obj.status != PassengerVerification.Status.APPROVED or not obj.passenger_photo:
+            return None
+        from django.urls import reverse
+        url = reverse("passenger-public-photo", kwargs={"user_id": obj.user_id})
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
 
 
 class AdminPassengerVerificationSerializer(serializers.ModelSerializer):

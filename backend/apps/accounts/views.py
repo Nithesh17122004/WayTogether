@@ -1,3 +1,5 @@
+import mimetypes
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -13,6 +15,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.drivers.permissions import IsPlatformAdmin
+from apps.drivers.models import DriverProfile
+from apps.drivers.services import recompute_driver_status
 
 from .models import PassengerVerification, VerificationCode
 from .serializers import (
@@ -144,6 +148,36 @@ class RefreshView(TokenRefreshView):
     throttle_scope = "login"
 
 
+class SwitchRoleView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        target = str(request.data.get("role", "")).strip().lower()
+        if target not in (User.Role.PASSENGER, User.Role.DRIVER):
+            return Response({"detail": "Choose Passenger or Driver."}, status=status.HTTP_400_BAD_REQUEST)
+        if request.user.role == User.Role.ADMIN:
+            return Response({"detail": "Administrator accounts cannot switch workspace roles."}, status=status.HTTP_403_FORBIDDEN)
+        if target == request.user.role:
+            return Response({"user": UserPublicSerializer(request.user).data})
+        if target == User.Role.DRIVER:
+            profile, _ = DriverProfile.objects.get_or_create(user=request.user)
+            # Switching starts the driver onboarding workspace. Publishing remains
+            # gated by the existing driver/vehicle verification permissions.
+            request.user.role = User.Role.DRIVER
+            request.user.save(update_fields=["role"])
+            recompute_driver_status(request.user)
+        else:
+            verification = PassengerVerification.objects.filter(user=request.user).first()
+            if not verification or verification.status != PassengerVerification.Status.APPROVED:
+                return Response(
+                    {"detail": "Complete and receive approval for passenger identity verification before switching to Passenger."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            request.user.role = User.Role.PASSENGER
+            request.user.save(update_fields=["role"])
+        return Response({"detail": "Workspace switched successfully.", "user": UserPublicSerializer(request.user).data})
+
+
 class CurrentUserView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -184,7 +218,7 @@ class PassengerVerificationView(APIView):
                 "review_note": "",
                 "uploads_enabled": settings.PRIVATE_MEDIA_STORAGE_READY,
             })
-        data = PassengerVerificationStatusSerializer(verification).data
+        data = PassengerVerificationStatusSerializer(verification, context={"request": request}).data
         data["uploads_enabled"] = settings.PRIVATE_MEDIA_STORAGE_READY
         return Response(data)
 
@@ -249,6 +283,30 @@ class PassengerVerificationView(APIView):
             },
             status=status.HTTP_201_CREATED if is_new else status.HTTP_200_OK,
         )
+
+
+class PublicPassengerPhotoView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, user_id):
+        verification = get_object_or_404(
+            PassengerVerification.objects.select_related("user"),
+            user_id=user_id,
+            status=PassengerVerification.Status.APPROVED,
+            user__is_active=True,
+            user__is_email_verified=True,
+        )
+        if not verification.passenger_photo:
+            raise Http404
+        try:
+            opened = verification.passenger_photo.open("rb")
+        except (FileNotFoundError, OSError, ValueError):
+            raise Http404("The approved passenger photo is unavailable.")
+        content_type = mimetypes.guess_type(verification.passenger_photo.name)[0] or "application/octet-stream"
+        response = FileResponse(opened, as_attachment=False, content_type=content_type)
+        response["Cache-Control"] = "public, max-age=300"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class PassengerVerificationDocumentDownloadView(APIView):
