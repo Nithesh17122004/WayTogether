@@ -2014,3 +2014,17 @@ body { background:#f5f7f8 !important; color:#263b4b; }
 .wt-market-dashboard-page :is(.wt-verification-intro,.wt-market-notice,.wt-market-empty,.wt-booking-message,.wt-final-settlement) {
   color: #36566a !important;
 }
+
+
+/* Payment-unlocked participant profiles and verified vehicle details */
+.wt-contact-profile{display:grid;gap:10px;padding:13px;margin:10px 0;border:1px solid rgba(74,192,187,.24);border-radius:10px;background:rgba(43,160,157,.07)}
+.wt-contact-profile-head{display:flex;align-items:center;gap:11px;min-width:0}
+.wt-contact-profile-head img,.wt-contact-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;object-fit:cover;border:2px solid rgba(74,192,187,.45)}
+.wt-contact-avatar{display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,#7658dc,#277fc5)}
+.wt-contact-profile-head>div{display:grid;gap:4px;min-width:0}
+.wt-contact-profile-head b{color:#173b50;font-size:11px;overflow-wrap:anywhere}
+.wt-contact-profile-head small{color:#526d7d;font-size:9px;line-height:1.5}
+.wt-contact-phone{color:#08766f!important;font-size:10px;font-weight:800;overflow-wrap:anywhere}
+.wt-contact-vehicle{display:grid;gap:6px;padding-top:9px;border-top:1px solid rgba(74,192,187,.2)}
+.wt-contact-vehicle>b{display:flex;align-items:center;gap:6px;color:#173b50;font-size:10px}
+.wt-contact-vehicle span{color:#40596e;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
