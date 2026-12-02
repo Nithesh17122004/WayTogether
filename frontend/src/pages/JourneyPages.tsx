@@ -449,6 +449,7 @@ export function MyJourneysContent() {
   return <div className="wt-market-dashboard-page"><div className="wt-container wt-market-page">
     <div className="wt-breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/dashboard/driver">Driver workspace</Link><span>›</span> My journeys</div>
     <div className="wt-page-heading"><div><span className="wt-eyebrow">DRIVER WORKSPACE</span><h1>My journeys.</h1><p>Manage drafts and published journeys you've planned.</p></div><Link to="/publish" className="wt-btn wt-btn-primary"><Plus size={15}/> Create journey</Link></div>
+    <div className="wt-verification-intro"><CarFront/><div><b>What “My journeys” is for</b><small>This is your driver journey manager, not a passenger favourites list. Use it to publish drafts, view published trips, or cancel a trip. To find or book someone else’s trip, use Find a journey.</small></div></div>
     {error&&<PageNotice kind="error">{error}</PageNotice>}{notice&&<PageNotice kind="success">{notice}</PageNotice>}
     {loading?<div className="wt-market-empty"><RefreshCw className="wt-spin"/>Loading your journeys…</div>:journeys.length===0?<div className="wt-market-empty"><CarFront/><b>You haven't created a journey yet.</b><p>Publish a journey you were already planning to make.</p><Link to="/publish" className="wt-btn wt-btn-primary">Share a journey <ArrowRight size={14}/></Link></div>:
       <div className="wt-my-journeys">{journeys.map(journey=><article className="wt-panel wt-my-journey-card" key={journey.id}>
