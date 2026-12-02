@@ -1,15 +1,16 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  ArrowRight, BadgeCheck, CalendarDays, CarFront, Check, Clock3,
+  ArrowRight, BadgeCheck, Bookmark, BookmarkCheck, CalendarDays, CarFront, Check, Clock3,
   FileCheck2, MapPin, Plus, RefreshCw, Search, ShieldCheck, Users,
   XCircle,
 } from "lucide-react";
 import LocationPicker from "../components/LocationPicker";
 import JourneyMap from "../components/JourneyMap";
 import { createBooking } from "../services/bookings";
+import { hasAuthSession } from "../services/api";
 import {
-  cancelJourney, createJourneyDraft, getJourney, getMyJourneys, getMyVehicles,
+  cancelJourney, createJourneyDraft, getJourney, getMyJourneys, getMyVehicles, getSavedJourneys, saveJourney, removeSavedJourney,
   previewRoute, publishJourney, searchJourneys,
   type JourneyDraftPayload, type JourneyRecord, type LocationChoice,
   type RoutePreview, type VehicleOption,
@@ -336,6 +337,9 @@ export function JourneyDetailContent() {
   const [bookingBusy,setBookingBusy]=useState(false);
   const [seatsRequested,setSeatsRequested]=useState("1");
   const [requestMessage,setRequestMessage]=useState("");
+  const [isSaved,setIsSaved]=useState(false);
+  const [saveBusy,setSaveBusy]=useState(false);
+  const [saveNotice,setSaveNotice]=useState("");
 
   const loadJourney=()=>{
     if(!id||!/^[0-9]+$/.test(id)){setError("Journey not found.");setLoading(false);return;}
@@ -347,6 +351,22 @@ export function JourneyDetailContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{loadJourney();},[id]);
+  useEffect(()=>{
+    let active=true;
+    if(hasAuthSession()) getSavedJourneys().then(items=>{
+      if(active) setIsSaved(items.some(item=>item.id===Number(id)));
+    }).catch(()=>{});
+    return()=>{active=false;};
+  },[id]);
+  const toggleSaved=async()=>{
+    if(!journey)return;
+    setSaveBusy(true);setSaveNotice("");
+    try{
+      const result=isSaved?await removeSavedJourney(journey.id):await saveJourney(journey.id);
+      setIsSaved(!isSaved);setSaveNotice(result.detail);
+    }catch(err){setSaveNotice(err instanceof Error?err.message:"Could not update your saved journeys.");}
+    finally{setSaveBusy(false);}
+  };
 
   const submitBooking=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
@@ -379,7 +399,13 @@ export function JourneyDetailContent() {
   const passengerTotalForSeats = Number(journey.passenger_total_per_passenger) * selectedSeatCount;
   return <main className="wt-page"><div className="wt-container wt-market-page">
     <div className="wt-breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/search">Find a journey</Link><span>›</span> Journey #{journey.id}</div>
-    <div className="wt-page-heading"><div><span className="wt-eyebrow">PUBLISHED JOURNEY</span><h1>{journey.origin_name} <span className="wt-gradient-arrow">→</span> {journey.destination_name}</h1><p>Shared journey published by {journey.driver_name}.</p></div><span className="wt-live-status"><i/> {journey.status}</span></div>
+    <div className="wt-page-heading"><div><span className="wt-eyebrow">PUBLISHED JOURNEY</span><h1>{journey.origin_name} <span className="wt-gradient-arrow">→</span> {journey.destination_name}</h1><p>Shared journey published by {journey.driver_name}.</p></div><div className="wt-journey-detail-actions">
+        <button type="button" className="wt-btn wt-btn-outline" onClick={()=>void toggleSaved()} disabled={saveBusy||journey.status!=="published"}>
+          {isSaved?<BookmarkCheck size={16}/>:<Bookmark size={16}/>} {saveBusy?"Saving…":isSaved?"Saved":"Save journey"}
+        </button>
+        <span className="wt-live-status"><i/> {journey.status}</span>
+      </div></div>
+      {saveNotice&&<PageNotice kind={saveNotice.toLowerCase().includes("could not")||saveNotice.toLowerCase().includes("required")?"error":"success"}>{saveNotice}</PageNotice>}
     <div className="wt-live-detail-grid">
       <section className="wt-panel wt-live-detail-main">
         <div className="wt-detail-stats"><div><CalendarDays/><small>Travel date</small><b>{readableDate(journey.travel_date)}</b></div><div><Clock3/><small>Departure</small><b>{journey.departure_time.slice(0,5)}</b></div><div><Users/><small>Seats available</small><b>{journey.available_seats} / {journey.seats_offered}</b></div></div>
@@ -459,4 +485,46 @@ export function MyJourneysContent() {
         <div className="wt-my-journey-actions"><Link to={"/journeys/"+journey.id} className="wt-text-link">View details</Link>{journey.status==="draft"&&<button className="wt-btn wt-btn-primary" disabled={busyId===journey.id} onClick={()=>publish(journey.id)}>Publish <ArrowRight size={14}/></button>}{(journey.status==="draft"||journey.status==="published")&&<button className="wt-btn wt-btn-outline" disabled={busyId===journey.id} onClick={()=>cancel(journey.id)}><XCircle size={14}/> Cancel</button>}</div>
       </article>)}</div>}
   </div></div>;
+}
+
+
+
+export function SavedJourneysContent() {
+  const [journeys,setJourneys]=useState<JourneyRecord[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [busyId,setBusyId]=useState<number|null>(null);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const load=()=>{
+    setLoading(true);setError("");
+    getSavedJourneys().then(setJourneys)
+      .catch(err=>setError(err instanceof Error?err.message:"Your saved journeys could not be loaded."))
+      .finally(()=>setLoading(false));
+  };
+  useEffect(()=>{load();},[]);
+  const remove=async(id:number)=>{
+    setBusyId(id);setError("");setNotice("");
+    try{
+      const result=await removeSavedJourney(id);
+      setJourneys(items=>items.filter(item=>item.id!==id));
+      setNotice(result.detail);
+    }catch(err){setError(err instanceof Error?err.message:"Could not remove this saved journey.");}
+    finally{setBusyId(null);}
+  };
+  return <div className="wt-market-dashboard-page wt-saved-journeys-page">
+    <div className="wt-dash-heading">
+      <div><span className="wt-eyebrow">PASSENGER WORKSPACE</span><h1>Saved journeys.</h1><p>Keep interesting routes here and come back when you're ready to book.</p></div>
+      <Link to="/search" className="wt-btn wt-btn-primary"><Search size={15}/> Find journeys</Link>
+    </div>
+    {error&&<PageNotice kind="error">{error}</PageNotice>}
+    {notice&&<PageNotice kind="success">{notice}</PageNotice>}
+    {loading?<div className="wt-market-empty"><RefreshCw className="wt-spin"/> Loading your saved journeys…</div>:
+      journeys.length===0?<div className="wt-market-empty wt-saved-empty"><Bookmark size={28}/><b>No saved journeys yet.</b><p>Search for a route, open a published journey and select “Save journey”. It will appear here in your account.</p><Link to="/search" className="wt-btn wt-btn-primary">Explore journeys <ArrowRight size={15}/></Link></div>:
+      <div className="wt-saved-journey-list">{journeys.map(journey=><article className="wt-panel wt-saved-journey-card" key={journey.id}>
+        <div className="wt-saved-journey-top"><span><CalendarDays size={14}/> {readableDate(journey.travel_date)} · {journey.departure_time.slice(0,5)}</span><span className={"wt-status wt-status-"+journey.status}>{journey.status}</span></div>
+        <h2>{journey.origin_name} <ArrowRight size={16}/> {journey.destination_name}</h2>
+        <p><CarFront size={14}/> {journey.driver_name} · {journey.available_seats} seats available</p>
+        <div className="wt-saved-journey-bottom"><b>{money(journey.passenger_total_per_passenger)} <small>per seat · includes 30% fee</small></b><div><Link to={"/journeys/"+journey.id} className="wt-btn wt-btn-primary">View journey</Link><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===journey.id} onClick={()=>void remove(journey.id)}>{busyId===journey.id?"Removing…":"Remove"}</button></div></div>
+      </article>)}</div>}
+  </div>;
 }
