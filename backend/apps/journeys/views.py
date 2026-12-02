@@ -16,7 +16,7 @@ from apps.trust.models import Notification
 from apps.trust.services import notify
 from apps.drivers.services import recompute_driver_status, recompute_vehicle_status
 from .geo import haversine_km
-from .models import Journey
+from .models import Journey, SavedJourney
 from .permissions import IsDriverAccount, IsVerifiedDriver
 from .serializers import JourneySerializer
 from .services import MapsProviderError, MapsRateLimitError, get_route_preview, search_locations
@@ -395,3 +395,40 @@ class UpcomingJourneyListView(generics.ListAPIView):
             Q(travel_date__gt=timezone.localdate())
             | Q(travel_date=timezone.localdate(), departure_time__gte=now)
         ).order_by("travel_date", "departure_time")[:30]
+
+
+class SavedJourneyListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        journeys = Journey.objects.filter(
+            saved_by__user=request.user,
+        ).select_related("driver", "vehicle", "driver__driver_profile").prefetch_related(
+            "stops",
+            Prefetch("bookings", queryset=Booking.objects.filter(status=Booking.Status.CONFIRMED), to_attr="_confirmed_bookings"),
+        ).distinct()
+        return Response(JourneySerializer(journeys, many=True, context={"request": request}).data)
+
+    def post(self, request):
+        try:
+            journey_id = int(request.data.get("journey_id"))
+        except (TypeError, ValueError):
+            return Response({"detail": "Provide a valid journey_id."}, status=status.HTTP_400_BAD_REQUEST)
+        journey = get_object_or_404(Journey, pk=journey_id, status=Journey.Status.PUBLISHED)
+        if journey.driver_id == request.user.id:
+            return Response({"detail": "You cannot save your own published journey."}, status=status.HTTP_400_BAD_REQUEST)
+        saved, created = SavedJourney.objects.get_or_create(user=request.user, journey=journey)
+        return Response(
+            {"detail": "Journey saved to your account." if created else "This journey is already saved.", "saved": True},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class SavedJourneyDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, journey_id):
+        deleted, _ = SavedJourney.objects.filter(user=request.user, journey_id=journey_id).delete()
+        if not deleted:
+            return Response({"detail": "This journey was not in your saved list."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"detail": "Journey removed from your saved list.", "saved": False}, status=status.HTTP_200_OK)
