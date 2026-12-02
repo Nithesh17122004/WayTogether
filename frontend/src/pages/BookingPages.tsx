@@ -125,7 +125,7 @@ export function PassengerBookingsContent() {
 
 export function DriverBookingRequestsContent() {
   const [bookings,setBookings]=useState<BookingRecord[]>([]);
-  const [filter,setFilter]=useState("pending");
+  const [filter,setFilter]=useState("all");
   const [responses,setResponses]=useState<Record<number,string>>({});
   const [loading,setLoading]=useState(true);
   const [busyId,setBusyId]=useState<number|null>(null);
@@ -165,7 +165,7 @@ export function DriverBookingRequestsContent() {
     <div className="wt-verification-intro"><ShieldCheck/><div><b>Seat availability is protected</b><small>Approving a request reserves its seats in a database transaction. Pending requests do not hold seats, and the system will prevent approvals that exceed capacity.</small></div></div>
     {error&&<BookingNotice text={error} kind="error"/>}{notice&&<BookingNotice text={notice}/>}
     <div className="wt-booking-filter-row">
-      <label><span>Filter requests</span><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label>
+      <label><span>Filter requests</span><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All requests</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label>
       <button type="button" className="wt-btn wt-btn-outline" onClick={load}><RefreshCw size={14}/> Refresh</button>
     </div>
     {loading?<div className="wt-market-empty"><RefreshCw className="wt-spin"/>Loading booking requests…</div>:bookings.length===0?<BookingEmpty driver/>:
