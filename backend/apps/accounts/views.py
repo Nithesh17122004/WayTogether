@@ -167,12 +167,9 @@ class SwitchRoleView(APIView):
             request.user.save(update_fields=["role"])
             recompute_driver_status(request.user)
         else:
-            verification = PassengerVerification.objects.filter(user=request.user).first()
-            if not verification or verification.status != PassengerVerification.Status.APPROVED:
-                return Response(
-                    {"detail": "Complete and receive approval for passenger identity verification before switching to Passenger."},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+            # Workspace switching is a navigation preference, not an identity
+            # approval action. Passenger verification is enforced by the
+            # passenger booking/identity workflows where it is actually needed.
             request.user.role = User.Role.PASSENGER
             request.user.save(update_fields=["role"])
         return Response({"detail": "Workspace switched successfully.", "user": UserPublicSerializer(request.user).data})
