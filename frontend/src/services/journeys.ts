@@ -192,3 +192,21 @@ export async function cancelJourney(id: number) {
 export async function getUpcomingJourneys() {
   return apiRequest<JourneyRecord[]>("/journeys/upcoming/", {}, true);
 }
+
+
+export async function getSavedJourneys() {
+  return apiRequest<JourneyRecord[]>("/journeys/saved/", {}, true);
+}
+
+export async function saveJourney(journeyId: number) {
+  return apiRequest<{detail:string;saved:boolean}>("/journeys/saved/", {
+    method: "POST",
+    body: JSON.stringify({journey_id: journeyId}),
+  }, true);
+}
+
+export async function removeSavedJourney(journeyId: number) {
+  return apiRequest<{detail:string;saved:boolean}>("/journeys/saved/" + journeyId + "/", {
+    method: "DELETE",
+  }, true);
+}
