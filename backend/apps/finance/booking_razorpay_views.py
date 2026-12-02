@@ -66,7 +66,7 @@ class BookingRazorpayVerifyView(APIView):
 
     def post(self, request, booking_id):
         payment = get_object_or_404(
-            BookingRazorpayPayment.objects.select_related("booking", "booking__passenger"),
+            BookingRazorpayPayment.objects.select_related("booking", "booking__passenger", "booking__journey"),
             booking_id=booking_id, booking__passenger=request.user,
         )
         order_id = str(request.data.get("razorpay_order_id", "")).strip()
