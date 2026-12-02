@@ -328,6 +328,7 @@ type DriverProfileRecord = {
   city: string;
   state: string;
   bio: string;
+  upi_id: string;
   contact_phone: string | null;
   submitted_at: string | null;
 };
@@ -367,6 +368,7 @@ function ProfileContent({role}:{role:"Passenger"|"Driver"}) {
   const [city,setCity] = useState("");
   const [state,setState] = useState("");
   const [bio,setBio] = useState("");
+  const [upiId,setUpiId] = useState("");
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
@@ -397,6 +399,7 @@ function ProfileContent({role}:{role:"Passenger"|"Driver"}) {
           setCity(driverData.city??"");
           setState(driverData.state??"");
           setBio(driverData.bio??"");
+          setUpiId(driverData.upi_id??"");
         }
       }catch(err){
         if(active)setError(err instanceof Error?err.message:"Your profile could not be loaded. Please retry.");
@@ -412,7 +415,7 @@ function ProfileContent({role}:{role:"Passenger"|"Driver"}) {
       if(role==="Driver"){
         const updatedDriver=await apiRequest<DriverProfileRecord>("/drivers/profile/",{
           method:"PATCH",
-          body:JSON.stringify({city:city.trim(),state:state.trim(),bio:bio.trim()}),
+          body:JSON.stringify({city:city.trim(),state:state.trim(),bio:bio.trim(),upi_id:upiId.trim()}),
         },true);
         setDriverProfile(updatedDriver);
       }
@@ -465,6 +468,7 @@ function ProfileContent({role}:{role:"Passenger"|"Driver"}) {
             <label className="wt-field"><span>City</span><input value={city} onChange={e=>setCity(e.target.value)} maxLength={100} placeholder="Your city"/></label>
             <label className="wt-field"><span>State</span><input value={state} onChange={e=>setState(e.target.value)} maxLength={100} placeholder="Your state"/></label>
             <label className="wt-field wt-span-2"><span>Short introduction</span><textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={500} rows={4} placeholder="Write a short introduction for fellow travellers."/></label>
+            <label className="wt-field wt-span-2"><span>UPI ID for driver payout</span><input value={upiId} onChange={e=>setUpiId(e.target.value)} maxLength={100} placeholder="yourname@okaxis" autoComplete="off"/><small>Required to create the test payout ledger after both passenger and driver confirm ride completion. This does not trigger a real UPI transfer.</small></label>
           </div>
           <div className="wt-profile-photo-status">
             {driverProfile?.driver_photo_url?<img src={driverProfile.driver_photo_url} alt="Approved driver photo"/>:<span className="wt-profile-avatar"><ShieldCheck/></span>}
