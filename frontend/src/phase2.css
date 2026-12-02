@@ -2112,3 +2112,64 @@ body { background:#f5f7f8 !important; color:#263b4b; }
     line-height: 1.55;
   }
 }
+
+
+/* Messages workspace: high-contrast white typography for readable chat. */
+.wt-market-dashboard-page .wt-message-workspace,
+.wt-market-dashboard-page .wt-message-workspace :is(b,strong,p,span,small,em,label) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-panel-head > b,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-thread-head b,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking-copy b,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-empty b {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking-copy small,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking-copy em,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-thread-head small,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-bubble > small {
+  color: #e3eaf5 !important;
+  -webkit-text-fill-color: #e3eaf5 !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-bubble > span {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-empty,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-closed {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-compose textarea {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-compose textarea::placeholder {
+  color: #d8e1ef !important;
+  -webkit-text-fill-color: #d8e1ef !important;
+  opacity: 1 !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-panel-head .wt-link-button,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-thread-head .wt-text-link {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 13px !important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-compose .wt-btn {
+  font-size: 14px !important;
+}
