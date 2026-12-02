@@ -75,7 +75,7 @@ export function DriverFinanceContent() {
 
   return <div className="wt-market-dashboard-page">
     <div className="wt-dash-heading"><div><span className="wt-eyebrow">DRIVER WORKSPACE</span><h1>Expense records.</h1><p>Submit actual eligible trip costs after the journey has departed and reconcile the shared expense record.</p></div><span className="wt-booking-status wt-booking-confirmed">Cost sharing only</span></div>
-    <div className="wt-verification-intro"><Wallet/><div><b>Published passenger pricing</b><small>Each passenger's amount is the fixed driver amount per seat plus the separately disclosed 30% platform fee. Actual journey expenses are collected here as a separate record and do not change the published passenger price. Driver payouts are not enabled.</small></div></div>
+    <div className="wt-verification-intro"><Wallet/><div><b>Published passenger pricing</b><small>Each passenger's amount is the fixed driver amount per seat plus the separately disclosed 30% platform fee. Actual journey expenses are collected here as a separate record and do not change the published passenger price. Razorpay processing fees are absorbed by WayTogether from its commission. The driver's agreed amount is protected; live payouts are not enabled.</small></div></div>
     {error&&<FinanceNotice text={error} kind="error"/>}{notice&&<FinanceNotice text={notice}/>}
     {loading?<div className="wt-market-empty"><RefreshCw className="wt-spin"/>Loading journey expenses…</div>:
       journeys.length===0?<div className="wt-market-empty"><FileCheck2/><b>No journey records yet.</b><p>Your published journeys and final expense records will appear here.</p><Link to="/dashboard/driver/journeys" className="wt-btn wt-btn-primary">My journeys <ArrowRight size={14}/></Link></div>:
@@ -205,6 +205,6 @@ export function PassengerFinanceContent() {
           </div>
         </article>;
       })}</div>}
-    <p className="wt-market-footnote">This payment flow is restricted to Razorpay Test Mode. The backend creates the order, verifies Razorpay's signature, checks order amount and currency, and confirms capture before marking the contribution paid. The displayed 30% platform fee is included in the passenger total. Real-money collection and driver payouts remain disabled pending applicable legal, tax, insurance and payment-provider approvals.</p>
+    <p className="wt-market-footnote">This payment flow is restricted to Razorpay Test Mode. The backend creates the order, verifies Razorpay's signature, checks order amount and currency, and confirms capture before marking the contribution paid. The displayed 30% platform commission is included in the passenger total. Option A applies: WayTogether pays Razorpay's gateway fee and related GST from its commission, with no extra passenger charge and no deduction from the driver's amount. Real-money collection and driver payouts remain disabled pending applicable legal, tax, insurance and payment-provider approvals.</p>
   </div>;
 }
