@@ -174,19 +174,19 @@ export function DriverBookingRequestsContent() {
         <h2>{booking.journey_origin} <ArrowRight size={15}/> {booking.journey_destination}</h2>
         <div className="wt-booking-meta"><span><CalendarDays size={13}/>{dateLabel(booking.travel_date)}</span><span><Clock3 size={13}/>{booking.departure_time.slice(0,5)}</span><span><Users size={13}/>{booking.seats_requested} seat(s) requested</span></div>
         <div className="wt-booking-details"><span>Passenger <b>{booking.passenger_name}</b></span><span>Vehicle <b>{booking.vehicle_name||"Details unlock after payment"}</b></span></div>
-        {booking.contact_details_released&&<div className="wt-contact-profile">
+        {booking.contact_details_released&&<div className="wt-contact-profile wt-passenger-contact-profile">
           <div className="wt-contact-profile-head">
             {booking.passenger_photo_url?<img src={booking.passenger_photo_url} alt={booking.passenger_name+" profile"}/>:<span className="wt-contact-avatar">{booking.passenger_name?.charAt(0)||"P"}</span>}
-            <div><b>{booking.passenger_name}</b><small>Verified passenger · contact shared after payment</small></div>
+            <div><b>{booking.passenger_name||"Passenger"}</b><small>Passenger details · payment verified</small></div>
           </div>
-          {booking.passenger_phone&&<a className="wt-contact-phone" href={"tel:"+booking.passenger_phone}>Phone: {booking.passenger_phone}</a>}
+          {booking.passenger_phone?<a className="wt-contact-phone" href={"tel:"+booking.passenger_phone}>Phone: {booking.passenger_phone}</a>:<p className="wt-contact-missing">Passenger phone number has not been added to their account.</p>}
           <div className="wt-contact-vehicle"><b><CarFront size={15}/> Journey vehicle</b>
             <span>Vehicle name: {booking.vehicle_name||"—"}</span>
             <span>Type: {booking.vehicle_type||"—"}{booking.vehicle_category?" · "+booking.vehicle_category:""}</span>
             <span>Registration number: {booking.vehicle_registration_number||"—"}</span>
           </div>
         </div>}
-        {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Phone numbers remain private until this confirmed booking has a successful, verified Razorpay payment.</p>}
+        {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Passenger name, profile photo and phone number are shown here after the passenger payment is successfully verified.</p>}
         {booking.request_message&&<p className="wt-booking-message">Passenger note: {booking.request_message}</p>}
         {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform fee (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat</small></div>}
         {booking.status==="pending"&&<>
@@ -197,7 +197,7 @@ export function DriverBookingRequestsContent() {
         {booking.status!=="pending"&&booking.driver_response&&<p className="wt-booking-message driver">Your response: {booking.driver_response}</p>}
         <div className="wt-booking-bottom-link"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey</Link></div>
       </article>)}</div>}
-    <section className="wt-panel wt-booking-card"><h2>Test payout ledger</h2><p className="wt-booking-footnote">Simulated only. No UPI transfer is sent.</p>{payouts.length===0?<p className="wt-booking-footnote">No completed test payout records yet.</p>:payouts.map(item=><div className="wt-booking-contribution" key={item.booking_id}><span>Booking #{item.booking_id} · {item.status}</span><b>{money(item.driver_amount)} driver</b><small>WayTogether commission: {money(item.platform_fee)} · {item.note}</small></div>)}</section>
+    <section className="wt-panel wt-booking-card"><h2>Test payout ledger</h2><p className="wt-booking-footnote">After both parties confirm ride completion, the driver UPI ID is saved with the payout record. This is a simulated ledger only: no UPI transfer or bank settlement is sent. Add or update your UPI ID in Profile before confirming completion.</p>{payouts.length===0?<p className="wt-booking-footnote">No completed test payout records yet.</p>:payouts.map(item=><div className="wt-booking-contribution" key={item.booking_id}><span>Booking #{item.booking_id} · {item.status}</span><b>{money(item.driver_amount)} driver</b><small>WayTogether commission: {money(item.platform_fee)} · {item.note}</small></div>)}</section>
     <p className="wt-market-footnote">All payout ledger entries are test-only and do not move money.</p>
   </div>;
 }
