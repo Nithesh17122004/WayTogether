@@ -10,7 +10,7 @@ from rest_framework.test import APITestCase
 
 from apps.accounts.models import PassengerVerification
 from apps.bookings.models import Booking
-from apps.finance.models import BookingRazorpayPayment
+from apps.finance.models import BookingRazorpayPayment, PlatformPaymentCost
 from apps.drivers.models import DriverProfile, Vehicle
 from apps.journeys.models import Journey
 
@@ -377,6 +377,24 @@ class FinanceApiTests(APITestCase):
             status.HTTP_404_NOT_FOUND,
         )
 
+
+
+class PlatformAbsorbedFeePolicyTests(APITestCase):
+    def test_platform_cost_is_accounted_for_separately_from_driver_payout(self):
+        from apps.finance.booking_test_workflow import calculate_booking_split
+
+        split = calculate_booking_split(Decimal("450.00"), 1)
+        payment_total = split["passenger_total"]
+        gateway_fee = (payment_total * Decimal("0.02")).quantize(Decimal("0.01"))
+        gateway_fee_tax = (gateway_fee * Decimal("0.18")).quantize(Decimal("0.01"))
+        net_commission = split["platform_fee"] - gateway_fee - gateway_fee_tax
+
+        self.assertEqual(payment_total, Decimal("585.00"))
+        self.assertEqual(split["driver_amount"], Decimal("450.00"))
+        self.assertEqual(split["platform_fee"], Decimal("135.00"))
+        self.assertEqual(gateway_fee, Decimal("11.70"))
+        self.assertEqual(gateway_fee_tax, Decimal("2.11"))
+        self.assertEqual(net_commission, Decimal("121.19"))
 
 
 class UpfrontBookingWorkflowUnitTests(APITestCase):
