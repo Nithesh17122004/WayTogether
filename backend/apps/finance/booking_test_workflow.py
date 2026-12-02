@@ -107,5 +107,23 @@ def confirm_booking_completion(*, booking_id, user):
             )
         except IntegrityError:
             payout = DriverPayoutTestRecord.objects.get(booking=booking)
+
+    # Complete the journey once all confirmed bookings have both participant
+    # confirmations. Reviews depend on this journey-level lifecycle state.
+    from apps.journeys.models import Journey
+    journey = booking.journey
+    if journey.status == Journey.Status.PUBLISHED:
+        confirmed_bookings = Booking.objects.filter(
+            journey=journey, status=Booking.Status.CONFIRMED
+        )
+        confirmed_total = confirmed_bookings.count()
+        fully_confirmed = confirmed_bookings.filter(
+            passenger_completed_at__isnull=False,
+            driver_completed_at__isnull=False,
+        ).count()
+        if confirmed_total and fully_confirmed == confirmed_total:
+            journey.status = Journey.Status.COMPLETED
+            journey.save(update_fields=("status", "updated_at"))
+
     booking.refresh_from_db()
     return booking, payout, created
