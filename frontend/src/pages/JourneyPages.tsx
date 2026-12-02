@@ -360,6 +360,7 @@ export function JourneyDetailContent() {
   },[id]);
   const toggleSaved=async()=>{
     if(!journey)return;
+    if(!hasAuthSession()){setSaveNotice("Please sign in to save journeys to your account.");return;}
     setSaveBusy(true);setSaveNotice("");
     try{
       const result=isSaved?await removeSavedJourney(journey.id):await saveJourney(journey.id);
