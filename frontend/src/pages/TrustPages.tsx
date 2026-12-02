@@ -265,6 +265,7 @@ export function JourneyReviewsContent({role}:{role:WorkspaceRole}) {
           </form>
         </article>)}</div>}
       </section>
+      <section className="wt-panel wt-safety-card"><div className="wt-panel-heading"><div><h2>Review history</h2><p>Completed reviews remain available in your written and received tabs below.</p></div><button type="button" className="wt-btn wt-btn-outline" onClick={load} disabled={loading}><RefreshCw size={14}/> Refresh reviews</button></div></section>
       <div className="wt-reviews-columns">
         <section className="wt-panel wt-safety-card"><h2>Reviews received</h2>{received.length===0?<p className="wt-message-empty">No reviews received yet.</p>:received.map(review=><article className="wt-review-row" key={review.id}><b>{review.reviewer_name} <span>{review.rating}/5 ★</span></b><small>Booking #{review.booking_id} · {new Date(review.created_at).toLocaleDateString("en-IN")}</small>{review.comment&&<p>{review.comment}</p>}</article>)}</section>
         <section className="wt-panel wt-safety-card"><h2>Reviews written</h2>{written.length===0?<p className="wt-message-empty">You haven't written any reviews yet.</p>:written.map(review=><article className="wt-review-row" key={review.id}><b>For {review.reviewee_name} <span>{review.rating}/5 ★</span></b><small>Booking #{review.booking_id} · {new Date(review.created_at).toLocaleDateString("en-IN")}</small>{review.comment&&<p>{review.comment}</p>}</article>)}</section>
