@@ -8,7 +8,7 @@ import { getMyJourneys, type JourneyRecord } from "../services/journeys";
 import {
   createRazorpayOrder, finalizeJourneyExpenses, getDriverSettlement,
   getMyContributions, launchRazorpayCheckout, markRazorpayPaymentFailed,
-  verifyRazorpayPayment, type ExpenseSettlementRecord,
+  verifyRazorpayPayment, getDriverTestPayouts, type ExpenseSettlementRecord,
   type PassengerContributionRecord, type SettlementInput,
 } from "../services/finance";
 
@@ -37,12 +37,14 @@ export function DriverFinanceContent() {
   const [busyId,setBusyId]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [payouts,setPayouts]=useState<Array<{booking_id:number;journey_id:number;driver_amount:string;platform_fee:string;upi_id_snapshot:string;status:string;test_mode:true;note:string}>>([]);
 
   const load=async()=>{
     setLoading(true);setError("");
     try{
-      const records=await getMyJourneys();
+      const [records,payoutRecords]=await Promise.all([getMyJourneys(),getDriverTestPayouts()]);
       setJourneys(records);
+      setPayouts(payoutRecords);
       const completed=records.filter(item=>item.status==="completed");
       const loaded=await Promise.all(completed.map(async item=>{
         try{return [item.id,await getDriverSettlement(item.id)] as const;}
@@ -104,7 +106,17 @@ export function DriverFinanceContent() {
           </form>:<FinanceNotice text="No financial settlement is available for this journey." kind="info"/>}
         </article>;
       })}</div>}
-    <p className="wt-market-footnote">Final expense records are declarations by the journey driver, not verified receipts or a legal determination of eligible expenses. Passenger checkout uses Razorpay Test Mode only. No real funds move, and driver payouts are not enabled.</p>
+    <section className="wt-panel wt-finance-card wt-driver-payout-ledger">
+      <div className="wt-booking-card-head"><h2>Driver payout ledger · Razorpay demo</h2><span className="wt-booking-status wt-booking-confirmed">Test Mode</span></div>
+      <p className="wt-booking-footnote">Payout entries appear after the passenger and driver both confirm ride completion. This is a demo payout record only; it does not send money to a bank or UPI account.</p>
+      {payouts.length===0?<p className="wt-booking-footnote">No payout records yet. Open Booking requests, select a confirmed paid booking, and confirm ride completion after the passenger has also confirmed.</p>:payouts.map(item=><div className="wt-finance-share" key={item.booking_id}>
+        <span>Booking #{item.booking_id} · Journey #{item.journey_id} · {item.status}</span>
+        <b>{money(item.driver_amount)}</b>
+        <small>Driver UPI: {item.upi_id_snapshot||"Not recorded"} · WayTogether fee: {money(item.platform_fee)} · {item.note}</small>
+      </div>)}
+      <Link to="/dashboard/driver/bookings" className="wt-text-link">Open booking requests and ride completion <ArrowRight size={14}/></Link>
+    </section>
+    <p className="wt-market-footnote">Final expense records are declarations by the journey driver, not verified receipts or a legal determination of eligible expenses. Passenger checkout and payout ledger are Test Mode demos only. No real funds move.</p>
   </div>;
 }
 
