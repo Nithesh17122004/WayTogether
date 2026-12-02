@@ -108,8 +108,9 @@ def confirm_booking_completion(*, booking_id, user):
         except IntegrityError:
             payout = DriverPayoutTestRecord.objects.get(booking=booking)
 
-    # Complete the journey once all confirmed bookings have both participant
-    # confirmations. Reviews depend on this journey-level lifecycle state.
+    # Keep the trip itself published for normal post-trip management, but
+    # permit reviews once every confirmed booking has both confirmations by
+    # transitioning to completed only after that full-journey condition holds.
     from apps.journeys.models import Journey
     journey = booking.journey
     if journey.status == Journey.Status.PUBLISHED:
