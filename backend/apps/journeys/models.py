@@ -107,3 +107,26 @@ class JourneyStop(models.Model):
 
     def __str__(self):
         return f"{self.sequence}. {self.location_name}"
+
+
+class SavedJourney(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="saved_journeys",
+    )
+    journey = models.ForeignKey(
+        Journey,
+        on_delete=models.CASCADE,
+        related_name="saved_by",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(fields=("user", "journey"), name="unique_user_saved_journey"),
+        ]
+
+    def __str__(self):
+        return f"{self.user_id} saved journey {self.journey_id}"
