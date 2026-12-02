@@ -346,8 +346,15 @@ class SubmitJourneyReviewView(APIView):
             reviewee = booking.passenger
         else:
             return Response({"detail": "You can review only the other participant in your booking."}, status=404)
-        if booking.status != Booking.Status.CONFIRMED or booking.journey.status != Journey.Status.COMPLETED:
-            return Response({"detail": "Reviews are available only after a confirmed booking is completed."}, status=409)
+        if (
+            booking.status != Booking.Status.CONFIRMED
+            or not booking.passenger_completed_at
+            or not booking.driver_completed_at
+        ):
+            return Response(
+                {"detail": "Reviews are available after both the passenger and driver confirm this booking as completed."},
+                status=409,
+            )
 
         try:
             with transaction.atomic():
