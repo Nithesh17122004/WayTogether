@@ -2226,11 +2226,11 @@ body { background:#f5f7f8 !important; color:#263b4b; }
 /* Unified form-control contrast fix.
    Keep every editable field light with dark text, including location pickers,
    browser autofill, date/time inputs, selects and textareas. */
-.wt-page :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
-.wt-dashboard :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
-.wt-dashboard-content :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
-.wt-market-page :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
-.wt-market-dashboard-page :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea) {
+.wt-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea),
+.wt-dashboard :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea),
+.wt-dashboard-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea),
+.wt-market-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea),
+.wt-market-dashboard-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea) {
   color: #17364b !important;
   -webkit-text-fill-color: #17364b !important;
   caret-color: #17364b !important;
