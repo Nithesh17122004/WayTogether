@@ -342,3 +342,43 @@ class PassengerVerificationStorageGateTests(APITestCase):
         self.assertEqual(response.status_code, 503)
         self.assertIn("private persistent file storage", response.data["detail"])
         self.assertFalse(PassengerVerification.objects.filter(user=self.passenger).exists())
+
+
+class WorkspaceRoleSwitchTests(APITestCase):
+    def test_driver_can_switch_to_passenger_without_passenger_identity_approval(self):
+        driver = User.objects.create_user(
+            email="driver-switch@example.com",
+            password="A-Strong-Unique-Password-928!",
+            role=User.Role.DRIVER,
+        )
+        self.client.force_authenticate(user=driver)
+
+        response = self.client.post(
+            "/api/v1/auth/switch-role/",
+            {"role": User.Role.PASSENGER},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        driver.refresh_from_db()
+        self.assertEqual(driver.role, User.Role.PASSENGER)
+        self.assertEqual(response.data["user"]["role"], User.Role.PASSENGER)
+
+    def test_admin_cannot_switch_workspace_roles(self):
+        admin = User.objects.create_user(
+            email="admin-switch@example.com",
+            password="A-Strong-Unique-Password-928!",
+            role=User.Role.ADMIN,
+            is_staff=True,
+        )
+        self.client.force_authenticate(user=admin)
+
+        response = self.client.post(
+            "/api/v1/auth/switch-role/",
+            {"role": User.Role.PASSENGER},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        admin.refresh_from_db()
+        self.assertEqual(admin.role, User.Role.ADMIN)
