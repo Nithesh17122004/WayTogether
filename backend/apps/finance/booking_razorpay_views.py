@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.bookings.models import Booking
-from apps.finance.models import BookingRazorpayPayment
+from apps.finance.models import BookingRazorpayPayment, PlatformPaymentCost
 from apps.finance.permissions import IsVerifiedPassenger
 from apps.finance.razorpay_gateway import (
     RazorpayGatewayError, RazorpayNotConfigured, create_booking_order,
@@ -78,11 +78,43 @@ class BookingRazorpayVerifyView(APIView):
             payment = verify_and_capture_booking_payment(
                 local_payment=payment, gateway_payment_id=payment_id, signature=signature
             )
+            # Option A: payment processing fees are borne by WayTogether.
+            # Keep the driver amount and passenger checkout price unchanged.
+            # This is an estimate until the provider's actual fee statement is reconciled.
+            from decimal import Decimal, ROUND_HALF_UP
+            gateway_fee = (payment.amount * Decimal("0.02")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            gateway_fee_tax = (gateway_fee * Decimal("0.18")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            PlatformPaymentCost.objects.update_or_create(
+                payment=payment,
+                defaults={
+                    "gateway_fee": gateway_fee,
+                    "gateway_fee_tax": gateway_fee_tax,
+                    "payout_fee": Decimal("0.00"),
+                    "payout_fee_tax": Decimal("0.00"),
+                    "status": PlatformPaymentCost.Status.ESTIMATED,
+                    "notes": "Illustrative 2% gateway fee + 18% GST. Replace with actual Razorpay settlement fee.",
+                },
+            )
         except RazorpayNotConfigured as exc:
             return Response({"detail": str(exc)}, status=503)
         except RazorpayGatewayError as exc:
             return Response({"detail": str(exc)}, status=400)
-        return Response({"detail": "Payment captured and verified in Razorpay Test Mode. Contact details and messaging are now unlocked.", "payment_status": payment.status})
+        cost = getattr(payment, "platform_cost", None)
+        return Response({
+            "detail": "Payment captured and verified in Razorpay Test Mode. Razorpay processing fees are borne by WayTogether; the driver amount and passenger total are unchanged.",
+            "payment_status": payment.status,
+            "fee_policy": "platform_absorbs",
+            "estimated_gateway_fee": str(cost.gateway_fee) if cost else "0.00",
+            "estimated_gateway_fee_tax": str(cost.gateway_fee_tax) if cost else "0.00",
+            "estimated_net_commission": str(
+                (payment.amount - (payment.booking.journey.driver_amount_per_passenger * payment.booking.seats_requested))
+                - (cost.total_cost if cost else 0)
+            ),
+        })
 
 
 class BookingRazorpayFailureView(APIView):
