@@ -2173,3 +2173,51 @@ body { background:#f5f7f8 !important; color:#263b4b; }
 .wt-market-dashboard-page .wt-message-workspace .wt-message-compose .wt-btn {
   font-size: 14px !important;
 }
+
+
+/* Saved journeys — account-backed passenger bookmark experience */
+.wt-journey-detail-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wt-saved-journey-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.wt-saved-journey-card{padding:20px;border:1px solid #d7e2e9;background:#fff;border-radius:16px}
+.wt-saved-journey-top,.wt-saved-journey-card>p,.wt-saved-journey-bottom,.wt-saved-journey-bottom>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wt-saved-journey-top>span:first-child{display:flex;align-items:center;gap:6px;color:#526b80;font-size:13px}
+.wt-saved-journey-card h2{display:flex;align-items:center;gap:8px;margin:18px 0 10px;color:#17384b!important;font-size:19px;line-height:1.4}
+.wt-saved-journey-card>p{justify-content:flex-start;color:#526b80!important;font-size:13px}
+.wt-saved-journey-bottom{padding-top:14px;margin-top:14px;border-top:1px solid #e3ebef}
+.wt-saved-journey-bottom>b{color:#17384b;font-size:19px}
+.wt-saved-journey-bottom>b small{display:block;color:#64798b;font-size:11px;font-weight:500}
+.wt-saved-journey-bottom>div{flex-wrap:wrap;justify-content:flex-end}
+.wt-saved-empty{min-height:260px}
+@media(max-width:760px){.wt-saved-journey-list{grid-template-columns:1fr}.wt-journey-detail-actions{align-items:flex-start}.wt-saved-journey-bottom{align-items:flex-start;flex-direction:column}.wt-saved-journey-bottom>div{width:100%;justify-content:flex-start}}
+
+/* Message panels were white while their chat copy was white. Use dark chat
+   surfaces so white text has strong, consistent contrast. */
+.wt-market-dashboard-page .wt-message-workspace .wt-message-bookings,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-thread{
+  background:#17233f!important;border:1px solid #2a3a5b!important;border-radius:16px!important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-panel-head,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-thread-head{
+  background:#1c2b4a!important;border-color:#344666!important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking{
+  color:#fff!important;border-bottom-color:#344666!important;background:#17233f!important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking:hover,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking.is-selected{
+  background:#304a80!important;
+}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-avatar{color:#fff!important;background:#425b99!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-scroll{background:#111d35!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-bubble.theirs{background:#263653!important;border-color:#465a7a!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-bubble.mine{background:#2859b4!important;border-color:#4778d2!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-compose{background:#1c2b4a!important;border-color:#344666!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-compose textarea{background:#101a30!important;border-color:#506483!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-closed{background:#1c2b4a!important;border-top:1px solid #344666!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking-copy small,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking-copy em,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-thread-head small,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-bubble>small{color:#dce7f7!important;-webkit-text-fill-color:#dce7f7!important}
+.wt-market-dashboard-page .wt-message-workspace .wt-message-booking-copy b,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-thread-head b,
+.wt-market-dashboard-page .wt-message-workspace .wt-message-panel-head>b{color:#fff!important;-webkit-text-fill-color:#fff!important}
