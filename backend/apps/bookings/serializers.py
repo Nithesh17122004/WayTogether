@@ -96,6 +96,13 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def get_booking_payment_status(self, obj):
         from apps.finance.models import BookingRazorpayPayment
+        # Once any verified capture exists, a later failed retry must not hide
+        # the paid state or suppress driver completion controls.
+        captured = obj.razorpay_checkout_payments.filter(
+            status=BookingRazorpayPayment.Status.CAPTURED
+        ).order_by("-completed_at").first()
+        if captured:
+            return captured.status
         payment = obj.razorpay_checkout_payments.order_by("-created_at").first()
         return payment.status if payment else None
 
