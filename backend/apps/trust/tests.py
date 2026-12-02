@@ -366,9 +366,19 @@ class TrustApiTests(APITestCase):
         self.assertEqual(too_early.status_code, status.HTTP_409_CONFLICT)
 
         self.booking.status = Booking.Status.CONFIRMED
-        self.booking.save(update_fields=["status"])
-        self.journey.status = Journey.Status.COMPLETED
-        self.journey.save(update_fields=["status"])
+        self.booking.passenger_completed_at = timezone.now()
+        self.booking.save(update_fields=["status", "passenger_completed_at"])
+        one_party_only = self.client.post(
+            f"/api/v1/trust/reviews/{self.booking.pk}/",
+            {"rating": 5, "comment": "Only one participant confirmed."},
+            format="json",
+        )
+        self.assertEqual(one_party_only.status_code, status.HTTP_409_CONFLICT)
+
+        # A booking is independently reviewable once both participants confirm;
+        # unrelated bookings on the same journey must not block this review.
+        self.booking.driver_completed_at = timezone.now()
+        self.booking.save(update_fields=["driver_completed_at"])
         passenger_review = self.client.post(
             f"/api/v1/trust/reviews/{self.booking.pk}/",
             {"rating": 5, "comment": "Great trip."},
