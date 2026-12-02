@@ -72,8 +72,14 @@ class BookingSerializer(serializers.ModelSerializer):
             return False
         if request.user.id not in (obj.passenger_id, obj.journey.driver_id):
             return False
+        # Driver booking lists annotate this value with EXISTS; use it when
+        # available, while retaining a safe fallback for other serializer uses.
+        annotated_paid = getattr(obj, "has_captured_contact_payment", None)
+        if annotated_paid is not None:
+            if annotated_paid:
+                return True
         from apps.finance.models import BookingRazorpayPayment, BookingTestPayment
-        razorpay_paid = BookingRazorpayPayment.objects.filter(
+        razorpay_paid = annotated_paid is True or BookingRazorpayPayment.objects.filter(
             booking_id=obj.pk, status=BookingRazorpayPayment.Status.CAPTURED
         ).exists()
         sandbox_paid = obj.payments.filter(status=BookingTestPayment.Status.SUCCEEDED).exists()
