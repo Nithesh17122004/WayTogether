@@ -56,7 +56,7 @@ export function PassengerBookingsContent() {
         onSuccess:async response=>{
           try{
             const verified=await verifyBookingRazorpayPayment(booking.id,response);
-            setNotice(verified.detail);load();
+            setNotice(verified.detail+" WayTogether absorbs the Razorpay processing fee; your checkout amount and the driver's agreed amount are unchanged.");load();
           }catch(err){setError(err instanceof Error?err.message:"Payment verification failed. Contact support before retrying.");}
           finally{setBusyId(null);}
         },
@@ -111,7 +111,7 @@ export function PassengerBookingsContent() {
         {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Complete the Razorpay payment to unlock the other participant’s contact details and private messages.</p>}
         {booking.request_message&&<p className="wt-booking-message">Your note: {booking.request_message}</p>}
         {booking.driver_response&&<p className="wt-booking-message driver">Driver response: {booking.driver_response}</p>}
-        {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform fee (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat</small></div>}
+        {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform commission (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat · Razorpay fees paid by WayTogether</small></div>}
         {booking.status==="confirmed"&&<div className="wt-booking-actions">
           {booking.booking_payment_status!=="captured"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payBooking(booking)}>{busyId===booking.id?"Opening secure checkout…":"Pay "+money(booking.estimated_contribution_total)+" with Razorpay"}</button>:<span className="wt-payment-confirmed">Payment verified · contacts and messages unlocked</span>}
           {booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||booking.passenger_completed} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
@@ -119,7 +119,7 @@ export function PassengerBookingsContent() {
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
         <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&!booking.contact_details_released&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel request</button>}{booking.contact_details_released&&<span className="wt-booking-footnote">Paid bookings cannot be cancelled here. Contact support for assistance.</span>}</div>
       </article>)}</div>}
-    <p className="wt-market-footnote">Passenger totals include the driver's published per-seat amount plus the separately disclosed 30% platform fee. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
+    <p className="wt-market-footnote">Passenger totals include the driver's published per-seat amount plus the separately disclosed 30% platform commission. WayTogether absorbs Razorpay processing charges; no extra payment fee is added to passenger checkout and driver payouts are not reduced. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
   </div>;
 }
 
