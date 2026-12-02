@@ -403,6 +403,8 @@ class SavedJourneyListCreateView(APIView):
     def get(self, request):
         journeys = Journey.objects.filter(
             saved_by__user=request.user,
+            status=Journey.Status.PUBLISHED,
+            travel_date__gte=timezone.localdate(),
         ).select_related("driver", "vehicle", "driver__driver_profile").prefetch_related(
             "stops",
             Prefetch("bookings", queryset=Booking.objects.filter(status=Booking.Status.CONFIRMED), to_attr="_confirmed_bookings"),
