@@ -77,6 +77,14 @@ def confirm_booking_completion(*, booking_id, user):
     if timezone.now() < departure:
         raise ValidationError({"journey": "Completion can only be confirmed after scheduled departure."})
     field = "passenger_completed_at" if user.id == booking.passenger_id else "driver_completed_at"
+    other_field = "driver_completed_at" if field == "passenger_completed_at" else "passenger_completed_at"
+    payout = getattr(booking, "test_payout", None)
+    profile = getattr(booking.journey.driver, "driver_profile", None)
+    upi_id = (getattr(profile, "upi_id", "") or "").strip()
+    # Validate the payout destination before recording the second completion.
+    # This prevents a completed booking becoming stuck without a payout record.
+    if getattr(booking, other_field) and payout is None and not upi_id:
+        raise ValidationError({"upi_id": "Add a UPI ID to the driver profile before confirming the final ride completion."})
     if not getattr(booking, field):
         setattr(booking, field, timezone.now())
         booking.save(update_fields=(field, "updated_at"))
@@ -84,8 +92,6 @@ def confirm_booking_completion(*, booking_id, user):
     payout = getattr(booking, "test_payout", None)
     if booking.passenger_completed_at and booking.driver_completed_at and payout is None:
         split = calculate_booking_split(booking.journey.driver_amount_per_passenger, booking.seats_requested)
-        profile = getattr(booking.journey.driver, "driver_profile", None)
-        upi_id = (getattr(profile, "upi_id", "") or "").strip()
         if not upi_id:
             raise ValidationError({"upi_id": "Add a UPI ID to the driver profile before the test payout can be recorded."})
         try:
