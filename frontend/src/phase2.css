@@ -2221,3 +2221,83 @@ body { background:#f5f7f8 !important; color:#263b4b; }
 .wt-market-dashboard-page .wt-message-workspace .wt-message-booking-copy b,
 .wt-market-dashboard-page .wt-message-workspace .wt-message-thread-head b,
 .wt-market-dashboard-page .wt-message-workspace .wt-message-panel-head>b{color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+
+/* Unified form-control contrast fix.
+   Keep every editable field light with dark text, including location pickers,
+   browser autofill, date/time inputs, selects and textareas. */
+.wt-page :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
+.wt-dashboard :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
+.wt-dashboard-content :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
+.wt-market-page :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea),
+.wt-market-dashboard-page :is(input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="file"]),select,textarea) {
+  color: #17364b !important;
+  -webkit-text-fill-color: #17364b !important;
+  caret-color: #17364b !important;
+  background-color: #ffffff !important;
+  border: 1px solid #b7c8d5 !important;
+  opacity: 1 !important;
+  color-scheme: light;
+}
+.wt-page :is(input,textarea)::placeholder,
+.wt-dashboard :is(input,textarea)::placeholder,
+.wt-dashboard-content :is(input,textarea)::placeholder,
+.wt-market-page :is(input,textarea)::placeholder,
+.wt-market-dashboard-page :is(input,textarea)::placeholder {
+  color: #718596 !important;
+  -webkit-text-fill-color: #718596 !important;
+  opacity: 1 !important;
+}
+.wt-page :is(input,select,textarea):focus,
+.wt-dashboard :is(input,select,textarea):focus,
+.wt-dashboard-content :is(input,select,textarea):focus,
+.wt-market-page :is(input,select,textarea):focus,
+.wt-market-dashboard-page :is(input,select,textarea):focus {
+  outline: none !important;
+  border-color: #278b83 !important;
+  box-shadow: 0 0 0 3px rgba(39,139,131,.17) !important;
+}
+.wt-page :is(input,select,textarea):disabled,
+.wt-dashboard :is(input,select,textarea):disabled,
+.wt-dashboard-content :is(input,select,textarea):disabled,
+.wt-market-page :is(input,select,textarea):disabled,
+.wt-market-dashboard-page :is(input,select,textarea):disabled,
+.wt-page :is(input,select,textarea)[readonly],
+.wt-dashboard :is(input,select,textarea)[readonly],
+.wt-dashboard-content :is(input,select,textarea)[readonly],
+.wt-market-page :is(input,select,textarea)[readonly],
+.wt-market-dashboard-page :is(input,select,textarea)[readonly] {
+  color: #526a7b !important;
+  -webkit-text-fill-color: #526a7b !important;
+  background-color: #edf2f5 !important;
+  opacity: 1 !important;
+}
+.wt-page select option,
+.wt-dashboard select option,
+.wt-dashboard-content select option,
+.wt-market-page select option,
+.wt-market-dashboard-page select option {
+  color: #17364b !important;
+  background: #ffffff !important;
+}
+.wt-page input:-webkit-autofill,
+.wt-page input:-webkit-autofill:hover,
+.wt-page input:-webkit-autofill:focus,
+.wt-dashboard input:-webkit-autofill,
+.wt-dashboard input:-webkit-autofill:hover,
+.wt-dashboard input:-webkit-autofill:focus,
+.wt-market-page input:-webkit-autofill,
+.wt-market-page input:-webkit-autofill:hover,
+.wt-market-page input:-webkit-autofill:focus,
+.wt-market-dashboard-page input:-webkit-autofill,
+.wt-market-dashboard-page input:-webkit-autofill:hover,
+.wt-market-dashboard-page input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #17364b !important;
+  caret-color: #17364b !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+}
+.wt-page .wt-location-input-row input {
+  min-width: 0;
+  font-size: 15px !important;
+}
