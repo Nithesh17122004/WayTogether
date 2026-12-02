@@ -205,3 +205,40 @@ class BookingRazorpayPayment(models.Model):
             models.UniqueConstraint(fields=("booking",), condition=models.Q(status="created"), name="one_open_booking_razorpay_order"),
             models.UniqueConstraint(fields=("booking",), condition=models.Q(status="captured"), name="one_captured_booking_razorpay_payment"),
         ]
+
+class PlatformPaymentCost(models.Model):
+    """Actual or estimated payment-provider fees absorbed by WayTogether.
+
+    Costs are recorded against the platform's commission; they never reduce
+    the driver amount or increase the passenger checkout total.
+    """
+    class Status(models.TextChoices):
+        ESTIMATED = "estimated", "Estimated"
+        CONFIRMED = "confirmed", "Confirmed by provider"
+
+    payment = models.OneToOneField(
+        "finance.BookingRazorpayPayment",
+        on_delete=models.PROTECT,
+        related_name="platform_cost",
+    )
+    gateway_fee = models.DecimalField(max_digits=11, decimal_places=2, default=Decimal("0.00"))
+    gateway_fee_tax = models.DecimalField(max_digits=11, decimal_places=2, default=Decimal("0.00"))
+    payout_fee = models.DecimalField(max_digits=11, decimal_places=2, default=Decimal("0.00"))
+    payout_fee_tax = models.DecimalField(max_digits=11, decimal_places=2, default=Decimal("0.00"))
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ESTIMATED)
+    currency = models.CharField(max_length=3, default="INR")
+    notes = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    @property
+    def total_cost(self):
+        return self.gateway_fee + self.gateway_fee_tax + self.payout_fee + self.payout_fee_tax
+
+    def __str__(self):
+        return f"Platform payment cost for {self.payment.order_id}: {self.total_cost} {self.currency}"
+
+
