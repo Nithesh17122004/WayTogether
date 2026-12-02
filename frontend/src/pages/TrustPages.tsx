@@ -250,9 +250,9 @@ export function JourneyReviewsContent({role}:{role:WorkspaceRole}) {
     }catch(err){setError(err instanceof Error?err.message:"Review could not be submitted.");}
     finally{setBusyId(null);}
   };
-  const reviewable=bookings.filter(item=>item.journey_status==="completed"&&item.status==="confirmed"&&!written.some(review=>review.booking_id===item.id));
+  const reviewable=bookings.filter(item=>item.status==="confirmed"&&item.passenger_completed&&item.driver_completed&&!written.some(review=>review.booking_id===item.id));
   return <div className="wt-market-dashboard-page">
-    <div className="wt-dash-heading"><div><span className="wt-eyebrow">COMMUNITY TRUST</span><h1>Journey reviews.</h1><p>Share respectful feedback after a completed shared journey.</p></div><span className="wt-booking-status wt-booking-confirmed">Verified bookings only</span></div>
+    <div className="wt-dash-heading"><div><span className="wt-eyebrow">COMMUNITY TRUST</span><h1>Journey reviews.</h1><p>Share feedback after both participants confirm that your booked ride is complete.</p></div><span className="wt-booking-status wt-booking-confirmed">Verified bookings only</span></div>
     {error&&<TrustNotice text={error} kind="error"/>}{notice&&<TrustNotice text={notice}/>}
     {loading?<div className="wt-market-empty"><RefreshCw className="wt-spin"/>Loading reviews…</div>:<>
       <section className="wt-panel wt-safety-card"><div className="wt-panel-heading"><div><h2>Ready to review</h2><p>One review per participant per completed booking. Your feedback is linked to the booking.</p></div></div>
