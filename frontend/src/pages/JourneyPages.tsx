@@ -250,7 +250,9 @@ export function JourneyPublishContent() {
       try {
         const published=await publishJourney(draft.id);
         setNotice(published.detail);
-        navigate("/journeys/"+draft.id);
+        // Replace the form route so Back does not reopen a completed publish
+        // form and accidentally encourage duplicate journey creation.
+        navigate("/journeys/"+published.journey.id,{replace:true});
       } catch(publishError) {
         const detail=publishError instanceof Error?publishError.message:"Your draft was saved but could not be published.";
         setNotice("Journey draft #"+draft.id+" was saved. Publishing is not yet allowed: "+detail);
