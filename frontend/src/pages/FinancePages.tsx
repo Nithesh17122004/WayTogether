@@ -42,7 +42,7 @@ export function DriverFinanceContent() {
   const load=async()=>{
     setLoading(true);setError("");
     try{
-      const [records,payoutRecords]=await Promise.all([getMyJourneys(),getDriverTestPayouts()]);
+      const [records,payoutRecords]=await Promise.all([getMyJourneys(),getDriverTestPayouts().catch(()=>[])]);
       setJourneys(records);
       setPayouts(payoutRecords);
       const completed=records.filter(item=>item.status==="completed");
