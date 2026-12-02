@@ -2064,3 +2064,51 @@ body { background:#f5f7f8 !important; color:#263b4b; }
  .wt-profile-form-grid .wt-span-2{grid-column:1/-1}
 }
 @media(min-width:701px){.wt-booking-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}}
+
+
+/* Accessible contrast overrides for marketplace, dashboard and trust screens. */
+.wt-market-dashboard-page,
+.wt-market-page {
+  color: #19364a;
+}
+.wt-market-dashboard-page :is(h1,h2,h3,h4,h5,h6),
+.wt-market-page :is(h1,h2,h3,h4,h5,h6) {
+  color: #142f43 !important;
+  -webkit-text-fill-color: #142f43 !important;
+}
+.wt-market-dashboard-page :is(p,small,label,legend,dt,dd,th,td,li),
+.wt-market-page :is(p,small,label,legend,dt,dd,th,td,li) {
+  color: #38546a !important;
+  -webkit-text-fill-color: #38546a !important;
+  opacity: 1 !important;
+}
+.wt-market-dashboard-page :is(input,select,textarea),
+.wt-market-page :is(input,select,textarea) {
+  color: #142f43 !important;
+  -webkit-text-fill-color: #142f43 !important;
+  background-color: #fff !important;
+  border-color: #9aafbd !important;
+}
+.wt-market-dashboard-page :is(input,textarea)::placeholder,
+.wt-market-page :is(input,textarea)::placeholder {
+  color: #617789 !important;
+  -webkit-text-fill-color: #617789 !important;
+  opacity: 1 !important;
+}
+.wt-market-dashboard-page :is(.wt-review-row,.wt-review-form-card,.wt-report-row,.wt-safety-card,.wt-my-journey-card,.wt-booking-card),
+.wt-market-page :is(.wt-review-row,.wt-review-form-card,.wt-report-row,.wt-safety-card,.wt-my-journey-card,.wt-booking-card) {
+  color: #19364a;
+}
+.wt-market-dashboard-page .wt-btn-primary,
+.wt-market-page .wt-btn-primary,
+.wt-market-dashboard-page .wt-btn-primary *,
+.wt-market-page .wt-btn-primary * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+@media (max-width: 700px) {
+  .wt-market-dashboard-page :is(p,small,label),
+  .wt-market-page :is(p,small,label) {
+    line-height: 1.55;
+  }
+}
