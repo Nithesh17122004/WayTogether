@@ -110,11 +110,27 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 database_url = DATABASE_URL or f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
+DATABASE_BACKEND = os.getenv("DATABASE_BACKEND", "postgresql").strip().lower()
+if DATABASE_BACKEND not in {"postgresql", "tidb"}:
+    raise ImproperlyConfigured("DATABASE_BACKEND must be either 'postgresql' or 'tidb'.")
+
 DATABASES = {
-    "default": dj_database_url.parse(database_url, conn_max_age=600),
+    "default": dj_database_url.parse(database_url, conn_max_age=60),
 }
+
+# TiDB PostgreSQL-compatible Starter speaks pgwire but is not identical to PostgreSQL.
+# Use only for isolated compatibility testing until migrations, constraints and
+# booking concurrency are validated. Production remains on standard PostgreSQL.
+if DATABASE_BACKEND == "tidb":
+    if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+        raise ImproperlyConfigured("TiDB testing requires a PostgreSQL-protocol DATABASE_URL.")
+    DATABASES["default"].setdefault("OPTIONS", {})
+    DATABASES["default"]["OPTIONS"].setdefault("sslmode", os.getenv("DB_SSLMODE", "verify-full"))
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
 if not DEBUG and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
-    raise ImproperlyConfigured("Production must use PostgreSQL; SQLite is supported for local development only.")
+    raise ImproperlyConfigured("Production must use a PostgreSQL-protocol database; SQLite is supported for local development only.")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
