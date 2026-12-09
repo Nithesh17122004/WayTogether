@@ -18,7 +18,7 @@ WayTogether is a website-first private carpooling platform designed to connect p
 
 - Frontend: React, Vite, TypeScript and Tailwind CSS.
 - Backend: Python, Django and Django REST Framework.
-- Database: PostgreSQL in shared/production environments; SQLite for local backend development.
+- Database: PostgreSQL in shared/production environments; SQLite for local backend development. An opt-in TiDB Cloud PostgreSQL-protocol compatibility-test mode is available via `DATABASE_BACKEND=tidb`; it is not production-approved until migrations, constraints, transaction semantics and booking concurrency are validated.
 - Maps: Leaflet, configurable OpenStreetMap-derived tiles, location search and a configurable road-routing provider.
 - Testing: Pytest and Playwright; GitHub Actions CI is configured.
 
