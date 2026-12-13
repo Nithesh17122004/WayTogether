@@ -55,7 +55,7 @@ function JourneyResultCard({journey}:{journey:JourneyRecord}) {
     <div className="wt-live-cities"><b>{matchedFrom}</b><ArrowRight size={15}/><b>{matchedTo}</b></div>
     {usesIntermediateSegment&&<div className="wt-live-stops">Matches an intermediate segment of the driver's planned route</div>}
     {journey.stops.length>0&&<div className="wt-live-stops"><MapPin size={12}/> Via {journey.stops.map(stop=>stop.location_name).join(" · ")}</div>}
-    <div className="wt-live-driver"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><ShieldCheck size={12}/> Approved driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats</small></span><span className="wt-live-seats"><Users size={13}/>{journey.available_seats} seats available</span></div>
+    <div className="wt-live-driver"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><ShieldCheck size={12}/> Approved driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats{journey.driver_rating_count>0?" · ★ "+journey.driver_rating_average+" ("+journey.driver_rating_count+")":""}</small></span><span className="wt-live-seats"><Users size={13}/>{journey.available_seats} seats available</span></div>
     <div className="wt-live-card-bottom"><span><small>Passenger pays per seat · includes 30% platform fee</small><b>{money(journey.passenger_total_per_passenger)}</b></span><Link to={"/journeys/"+journey.id} className="wt-btn wt-btn-primary">View journey <ArrowRight size={15}/></Link></div>
   </article>;
 }
@@ -438,7 +438,7 @@ export function JourneyDetailContent() {
         <div className="wt-summary-line"><span>Passenger seats available</span><b>{journey.available_seats}</b></div>
         <div className="wt-summary-line"><span>Estimated distance</span><b>{journey.route_distance_km?journey.route_distance_km+" km":"Not available"}</b></div>
         <div className="wt-summary-line"><span>Estimated duration</span><b>{displayDuration(journey.route_duration_minutes)}</b></div>
-        <div className="wt-live-driver-profile"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><BadgeCheck size={12}/> Verified driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats</small></span></div>
+        <div className="wt-live-driver-profile"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><BadgeCheck size={12}/> Verified driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats{journey.driver_rating_count>0?" · ★ "+journey.driver_rating_average+" ("+journey.driver_rating_count+")":""}</small></span></div>
         {bookingError&&<PageNotice kind="error">{bookingError}</PageNotice>}
         {bookingNotice&&<PageNotice kind="success">{bookingNotice}</PageNotice>}
         {journey.status==="published"?<form className="wt-booking-request-form" onSubmit={submitBooking}>
