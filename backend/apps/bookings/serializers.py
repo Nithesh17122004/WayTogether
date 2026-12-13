@@ -40,6 +40,7 @@ class BookingSerializer(serializers.ModelSerializer):
     booking_payment_status = serializers.SerializerMethodField()
     test_payment_status = serializers.SerializerMethodField()
     test_workflow_enabled = serializers.SerializerMethodField()
+    route_segment = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -54,10 +55,26 @@ class BookingSerializer(serializers.ModelSerializer):
             "contact_details_released", "driver_phone", "passenger_phone",
             "status", "estimated_contribution_per_passenger",
             "estimated_contribution_total", "requested_at", "updated_at",
-            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "booking_payment_status", "test_payment_status", "test_workflow_enabled",
+            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "booking_payment_status", "test_payment_status", "test_workflow_enabled", "route_segment",
         )
         read_only_fields = fields
 
+    def get_route_segment(self, obj):
+        try:
+            segment = obj.route_segment
+        except Exception:
+            return None
+        return {
+            "pickup_name": segment.pickup_name,
+            "dropoff_name": segment.dropoff_name,
+            "pickup_stop_index": segment.pickup_stop_index,
+            "dropoff_stop_index": segment.dropoff_stop_index,
+            "distance_km": str(segment.segment_distance_km),
+            "driver_amount_per_passenger": str(segment.driver_amount_per_passenger),
+            "platform_fee_per_passenger": str(segment.platform_fee_per_passenger),
+            "passenger_total_per_passenger": str(segment.passenger_total_per_passenger),
+            "nearby_points_approved": segment.nearby_points_approved,
+        }
     def get_driver_amount_total(self, obj):
         return obj.journey.driver_amount_per_passenger * obj.seats_requested
 
