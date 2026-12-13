@@ -58,6 +58,19 @@ def _best_matching_segment(journey, origin_lat, origin_lon, destination_lat, des
     return best
 
 
+
+def _nearest_route_vertex_index(journey, latitude, longitude):
+    geometry = journey.route_geometry or []
+    if len(geometry) < 2:
+        return None
+    return min(
+        range(len(geometry)),
+        key=lambda index: haversine_km(
+            latitude, longitude, geometry[index][1], geometry[index][0]
+        ),
+    )
+
+
 def _published_queryset():
     """
     One shared eligibility rule for public marketplace lists and journey details.
@@ -80,7 +93,7 @@ def _published_queryset():
         .select_related("driver", "vehicle", "driver__driver_profile")
         .prefetch_related(
             "stops",
-            Prefetch("bookings", queryset=Booking.objects.filter(status=Booking.Status.CONFIRMED), to_attr="_confirmed_bookings"),
+            Prefetch("bookings", queryset=Booking.objects.filter(status=Booking.Status.CONFIRMED).select_related("route_segment"), to_attr="_confirmed_bookings"),
         )
         .distinct()
     )
@@ -180,24 +193,59 @@ class JourneyListCreateView(APIView):
             queryset = queryset.filter(departure_time__gt=timezone.localtime().time().replace(tzinfo=None))
         matches = []
         for journey in queryset[:1000]:
-            confirmed_seats = sum(item.seats_requested for item in journey._confirmed_bookings)
-            journey._confirmed_seats = confirmed_seats
-            if journey.seats_offered - confirmed_seats < seats:
-                continue
             match = _best_matching_segment(
                 journey, origin_lat, origin_lon, destination_lat, destination_lon, radius
             )
-            if match:
-                (
-                    journey._route_match_score,
-                    origin_distance,
-                    destination_distance,
-                    journey._matched_origin_name,
-                    journey._matched_destination_name,
-                ) = match
-                journey._origin_match_distance_km = round(origin_distance, 1)
-                journey._destination_match_distance_km = round(destination_distance, 1)
-                matches.append(journey)
+            if not match or len(journey.route_geometry or []) < 2:
+                continue
+            (
+                journey._route_match_score,
+                origin_distance,
+                destination_distance,
+                journey._matched_origin_name,
+                journey._matched_destination_name,
+                matched_pickup_stop_index,
+                matched_dropoff_stop_index,
+            ) = match
+            pickup_vertex = _nearest_route_vertex_index(
+                journey,
+                journey.origin_latitude if matched_pickup_stop_index == 0 else (
+                    journey.stops.all()[matched_pickup_stop_index - 1].latitude
+                    if matched_pickup_stop_index < len(journey.stops.all()) + 1
+                    else journey.destination_latitude
+                ),
+                journey.origin_longitude if matched_pickup_stop_index == 0 else (
+                    journey.stops.all()[matched_pickup_stop_index - 1].longitude
+                    if matched_pickup_stop_index < len(journey.stops.all()) + 1
+                    else journey.destination_longitude
+                ),
+            )
+            dropoff_stop = journey.stops.all()
+            if matched_dropoff_stop_index == 0:
+                drop_lat, drop_lon = journey.origin_latitude, journey.origin_longitude
+            elif matched_dropoff_stop_index >= len(dropoff_stop) + 1:
+                drop_lat, drop_lon = journey.destination_latitude, journey.destination_longitude
+            else:
+                drop_lat, drop_lon = dropoff_stop[matched_dropoff_stop_index - 1].latitude, dropoff_stop[matched_dropoff_stop_index - 1].longitude
+            dropoff_vertex = _nearest_route_vertex_index(journey, drop_lat, drop_lon)
+            if pickup_vertex is None or dropoff_vertex is None or pickup_vertex >= dropoff_vertex:
+                continue
+            occupied = 0
+            for booking in journey._confirmed_bookings:
+                try:
+                    segment = booking.route_segment
+                except Exception:
+                    occupied += booking.seats_requested
+                    continue
+                if max(segment.pickup_stop_index, pickup_vertex) < min(segment.dropoff_stop_index, dropoff_vertex):
+                    occupied += booking.seats_requested
+            journey._confirmed_seats = occupied
+            journey._available_seats_for_match = max(0, journey.seats_offered - occupied)
+            if journey._available_seats_for_match < seats:
+                continue
+            journey._origin_match_distance_km = round(origin_distance, 1)
+            journey._destination_match_distance_km = round(destination_distance, 1)
+            matches.append(journey)
 
         matches.sort(key=lambda item: (
             item._route_match_score,
