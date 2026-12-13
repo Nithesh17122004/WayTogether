@@ -67,6 +67,9 @@ class BookingCancellationSettlementAdmin(admin.ModelAdmin):
     )
 
     def save_model(self, request, obj, form, change):
+        if (obj.driver_retained_amount is None) != (obj.platform_retained_amount is None):
+            from django.core.exceptions import ValidationError
+            raise ValidationError("Enter both driver and platform retained allocations, or leave both blank.")
         if obj.driver_retained_amount is not None and obj.platform_retained_amount is not None:
             if obj.driver_retained_amount + obj.platform_retained_amount != obj.retained_amount:
                 from django.core.exceptions import ValidationError
