@@ -378,6 +378,7 @@ export function JourneyDetailContent() {
     if(!journey)return;
     if(journey.available_seats<=0){setBookingError("This journey has no remaining seats.");return;}
     setBookingBusy(true);setBookingError("");setBookingNotice("");
+    let createdBookingId:number|null=null;
     try{
       if(!pickupChoice||!dropoffChoice){setBookingError("Select both pickup and drop-off locations.");return;}
       const result=await createBooking({
@@ -385,7 +386,8 @@ export function JourneyDetailContent() {
         seats_requested:Number(seatsRequested),
         request_message:requestMessage.trim(),
       });
-      createdBookingId=result.booking.id;\n      await saveBookingRouteSegment(result.booking.id,
+      createdBookingId=result.booking.id;
+      await saveBookingRouteSegment(result.booking.id,
         {name:pickupChoice.display_name,latitude:pickupChoice.latitude,longitude:pickupChoice.longitude},
         {name:dropoffChoice.display_name,latitude:dropoffChoice.latitude,longitude:dropoffChoice.longitude},
       );
@@ -393,6 +395,7 @@ export function JourneyDetailContent() {
       setRequestMessage("");
       loadJourney();
     }catch(err){
+      if(createdBookingId!==null){try{await cancelBooking(createdBookingId);}catch{/* keep the original route-selection error */}}
       setBookingError(err instanceof Error?err.message:"Your booking request could not be sent.");
     }finally{setBookingBusy(false);}
   };
