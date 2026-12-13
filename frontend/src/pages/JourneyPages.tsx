@@ -446,6 +446,7 @@ export function JourneyDetailContent() {
           <LocationPicker label="Pickup point" placeholder="Search pickup near the route" value={pickupChoice} onChange={setPickupChoice}/>
           <LocationPicker label="Drop-off point" placeholder="Search drop-off near the route" value={dropoffChoice} onChange={setDropoffChoice}/>
           <label className="wt-field"><span>Number of seats</span><select value={seatsRequested} onChange={e=>setSeatsRequested(e.target.value)}>{Array.from({length:journey.seats_offered},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
+          <p className="wt-booking-request-note">The figures below are the whole-route reference. Your final fare is calculated from the selected pickup and drop-off distance and shown in your booking request.</p>
           <div className="wt-price-summary">
             <div><span>Driver amount · {selectedSeatCount} seat(s)</span><b>{money(driverAmountForSeats)}</b></div>
             <div><span>Platform fee · 30%</span><b>{money(platformFeeForSeats)}</b></div>
