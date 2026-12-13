@@ -39,7 +39,7 @@ def _best_matching_segment(journey, origin_lat, origin_lon, destination_lat, des
         )
         if origin_distance > radius_km:
             continue
-        for destination_point in points[origin_index + 1:]:
+        for destination_index, destination_point in enumerate(points[origin_index + 1:], start=origin_index + 1):
             destination_distance = haversine_km(
                 destination_lat, destination_lon,
                 destination_point[1], destination_point[2],
@@ -207,26 +207,15 @@ class JourneyListCreateView(APIView):
                 matched_pickup_stop_index,
                 matched_dropoff_stop_index,
             ) = match
-            pickup_vertex = _nearest_route_vertex_index(
-                journey,
-                journey.origin_latitude if matched_pickup_stop_index == 0 else (
-                    journey.stops.all()[matched_pickup_stop_index - 1].latitude
-                    if matched_pickup_stop_index < len(journey.stops.all()) + 1
-                    else journey.destination_latitude
-                ),
-                journey.origin_longitude if matched_pickup_stop_index == 0 else (
-                    journey.stops.all()[matched_pickup_stop_index - 1].longitude
-                    if matched_pickup_stop_index < len(journey.stops.all()) + 1
-                    else journey.destination_longitude
-                ),
-            )
-            dropoff_stop = journey.stops.all()
-            if matched_dropoff_stop_index == 0:
-                drop_lat, drop_lon = journey.origin_latitude, journey.origin_longitude
-            elif matched_dropoff_stop_index >= len(dropoff_stop) + 1:
-                drop_lat, drop_lon = journey.destination_latitude, journey.destination_longitude
-            else:
-                drop_lat, drop_lon = dropoff_stop[matched_dropoff_stop_index - 1].latitude, dropoff_stop[matched_dropoff_stop_index - 1].longitude
+            route_stops = list(journey.stops.all())
+            route_points = [
+                (journey.origin_latitude, journey.origin_longitude),
+                *[(stop.latitude, stop.longitude) for stop in route_stops],
+                (journey.destination_latitude, journey.destination_longitude),
+            ]
+            pickup_lat, pickup_lon = route_points[matched_pickup_stop_index]
+            drop_lat, drop_lon = route_points[matched_dropoff_stop_index]
+            pickup_vertex = _nearest_route_vertex_index(journey, pickup_lat, pickup_lon)
             dropoff_vertex = _nearest_route_vertex_index(journey, drop_lat, drop_lon)
             if pickup_vertex is None or dropoff_vertex is None or pickup_vertex >= dropoff_vertex:
                 continue
