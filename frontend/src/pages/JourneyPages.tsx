@@ -376,7 +376,6 @@ export function JourneyDetailContent() {
   const submitBooking=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     if(!journey)return;
-    if(journey.available_seats<=0){setBookingError("This journey has no remaining seats.");return;}
     setBookingBusy(true);setBookingError("");setBookingNotice("");
     let createdBookingId:number|null=null;
     try{
