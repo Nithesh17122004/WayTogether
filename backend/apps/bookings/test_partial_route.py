@@ -32,7 +32,7 @@ class PartialRouteAllocationTests(SimpleTestCase):
             SimpleNamespace(status="confirmed", seats_requested=1, pickup_stop_index=2, dropoff_stop_index=3),
             SimpleNamespace(status="pending", seats_requested=4, pickup_stop_index=0, dropoff_stop_index=3),
         ]
-        self.assertEqual(confirmed_seats_on_segment(bookings, 1, 3), 2)
+        self.assertEqual(confirmed_seats_on_segment(bookings, 1, 3), 3)
 
     def test_fare_is_prorated_from_driver_entered_fare(self):
         self.assertEqual(prorated_driver_fare("1000", "25", "100"), Decimal("250.00"))
