@@ -5,7 +5,7 @@ import {
   ShieldCheck, Users, XCircle,
 } from "lucide-react";
 import {
-  approveBooking, cancelBooking, declineBooking, getDriverBookingRequests,
+  approveBooking, approveNearbyBookingPoints, cancelBooking, declineBooking, getDriverBookingRequests,
   getMyBookings, type BookingRecord, type BookingStatus,
 } from "../services/bookings";
 import { confirmBookingTestCompletion, getDriverTestPayouts, createBookingRazorpayOrder, verifyBookingRazorpayPayment, markBookingRazorpayPaymentFailed, launchRazorpayCheckout } from "../services/finance";
@@ -146,6 +146,15 @@ export function DriverBookingRequestsContent() {
       setNotice(result.payout?result.payout.note+" Driver ledger: ₹"+result.payout.amount+"; WayTogether commission: ₹"+result.payout.platform_fee:result.detail);
       load();
     }catch(err){setError(err instanceof Error?err.message:"Completion confirmation failed.");}
+    finally{setBusyId(null);}
+  };
+  const approveNearby=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await approveNearbyBookingPoints(booking.id);
+      setNotice(result.detail);
+      load();
+    }catch(err){setError(err instanceof Error?err.message:"Nearby pickup/drop-off approval failed.");}
     finally{setBusyId(null);}
   };
   const decide=async(booking:BookingRecord,decision:"approve"|"decline")=>{
