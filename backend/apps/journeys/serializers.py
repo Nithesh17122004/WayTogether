@@ -1,5 +1,6 @@
 from decimal import Decimal, ROUND_HALF_UP
 
+from django.db.models import Avg, Count
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -29,6 +30,8 @@ class JourneySerializer(serializers.ModelSerializer):
     driver_name = serializers.CharField(source="driver.display_name", read_only=True)
     driver_photo_url = serializers.SerializerMethodField()
     driver_verification_status = serializers.SerializerMethodField()
+    driver_rating_average = serializers.SerializerMethodField()
+    driver_rating_count = serializers.SerializerMethodField()
     stops = JourneyStopSerializer(many=True, required=False)
     estimated_total_expenses = serializers.DecimalField(
         max_digits=10, decimal_places=2, read_only=True
@@ -54,7 +57,7 @@ class JourneySerializer(serializers.ModelSerializer):
     class Meta:
         model = Journey
         fields = (
-            "id", "driver_name", "driver_photo_url", "driver_verification_status", "vehicle", "vehicle_details",
+            "id", "driver_name", "driver_photo_url", "driver_verification_status", "driver_rating_average", "driver_rating_count", "vehicle", "vehicle_details",
             "origin_name", "origin_latitude", "origin_longitude",
             "destination_name", "destination_latitude", "destination_longitude",
             "travel_date", "departure_time", "seats_offered",
@@ -87,6 +90,18 @@ class JourneySerializer(serializers.ModelSerializer):
         return (obj.route_distance_km * Decimal("4.00")).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
+
+    def get_driver_rating_average(self, obj):
+        value = getattr(obj, "_driver_rating_average", None)
+        if value is None:
+            value = obj.driver.received_booking_ratings.aggregate(value=Avg("stars"))["value"]
+        return format(value, ".2f") if value is not None else None
+
+    def get_driver_rating_count(self, obj):
+        value = getattr(obj, "_driver_rating_count", None)
+        if value is None:
+            value = obj.driver.received_booking_ratings.count()
+        return value
 
     def get_driver_verification_status(self, obj):
         profile = getattr(obj.driver, "driver_profile", None)
