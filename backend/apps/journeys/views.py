@@ -54,6 +54,8 @@ def _best_matching_segment(journey, origin_lat, origin_lon, destination_lat, des
                     destination_distance,
                     origin_point[0],
                     destination_point[0],
+                    origin_index,
+                    destination_index,
                 )
     return best
 
