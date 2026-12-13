@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from apps.journeys.models import Journey
 from .models import Booking, BookingRouteSegment
+from .permissions import IsVerifiedDriver, IsVerifiedPassenger
 from .partial_route import prorated_driver_fare
 
 
@@ -128,7 +129,7 @@ class PassengerBookingRouteSegmentView(APIView):
 
 
 class DriverApproveNearbyRoutePointsView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsVerifiedDriver]
 
     def post(self, request, pk):
         with transaction.atomic():
