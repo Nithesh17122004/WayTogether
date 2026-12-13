@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from apps.journeys.models import Journey
 from .models import Booking, BookingRouteSegment
-from .partial_route import prorated_driver_fare, validate_segment
+from .partial_route import prorated_driver_fare
 
 
 def _haversine_km(a, b):
@@ -63,6 +63,8 @@ class PassengerBookingRouteSegmentView(APIView):
                     return Response({"detail": "Pickup and drop-off names are required."}, status=400)
 
                 def point_data(value):
+                    if not isinstance(value, dict):
+                        raise ValueError("Pickup and drop-off must be location objects.")
                     try:
                         lat, lon = float(value["latitude"]), float(value["longitude"])
                     except (KeyError, TypeError, ValueError):
