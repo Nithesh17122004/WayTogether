@@ -16,10 +16,30 @@ import {
   type RoutePreview, type VehicleOption,
 } from "../services/journeys";
 
-const todayLocal = () => {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  return new Date(now.getTime() - offset * 60000).toISOString().slice(0,10);
+const indiaDateTime = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date());
+  const value = (type: string) => parts.find(part => part.type === type)?.value ?? "";
+  return {
+    date: value("year") + "-" + value("month") + "-" + value("day"),
+    time: value("hour") + ":" + value("minute"),
+  };
+};
+const todayLocal = () => indiaDateTime().date;
+const defaultDeparture = () => {
+  const now = indiaDateTime();
+  const [hours, minutes] = now.time.split(":").map(Number);
+  const roundedMinutes = Math.ceil((hours * 60 + minutes + 60) / 15) * 15;
+  const dateValue = new Date(now.date + "T00:00:00Z");
+  dateValue.setUTCDate(dateValue.getUTCDate() + Math.floor(roundedMinutes / 1440));
+  const minuteOfDay = roundedMinutes % 1440;
+  return {
+    date: dateValue.toISOString().slice(0, 10),
+    time: String(Math.floor(minuteOfDay / 60)).padStart(2, "0") + ":" + String(minuteOfDay % 60).padStart(2, "0"),
+  };
 };
 const money = (value: string | number) => new Intl.NumberFormat("en-IN", {
   style:"currency",currency:"INR",maximumFractionDigits:0,
@@ -168,8 +188,8 @@ export function JourneyPublishContent() {
   const [origin,setOrigin] = useState<LocationChoice|null>(null);
   const [destination,setDestination] = useState<LocationChoice|null>(null);
   const [stops,setStops] = useState<LocationChoice[]>([]);
-  const [date,setDate] = useState(todayLocal());
-  const [time,setTime] = useState("08:00");
+  const [date,setDate] = useState(()=>defaultDeparture().date);
+  const [time,setTime] = useState(()=>defaultDeparture().time);
   const [seats,setSeats] = useState("1");
   const [driverAmountPerPassenger,setDriverAmountPerPassenger] = useState("");
   const [expenseNote,setExpenseNote] = useState("");
@@ -222,6 +242,9 @@ export function JourneyPublishContent() {
   const submit = async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setError("");setNotice("");
     if(!origin||!destination){setError("Search and select both the origin and destination.");return;}
+    const nowIndia = indiaDateTime();
+    if(date < nowIndia.date){setError("Travel date cannot be in the past. Choose today or a future date.");return;}
+    if(date === nowIndia.date && time <= nowIndia.time){setError("Departure time has already passed in India (IST). Choose a later time.");return;}
     if(!vehicleId||!chosenVehicle){setError("Register a vehicle before creating a journey.");return;}
     if(Number(seats)<1||Number(seats)>Math.min(8,availableSeats)){setError("Passenger seats cannot exceed the approved vehicle's registered capacity.");return;}
     if(!attested){setError("Confirm that you independently planned this journey and understand the disclosed per-passenger pricing.");return;}
@@ -289,8 +312,8 @@ export function JourneyPublishContent() {
             {chosenVehicle&&chosenVehicle.verification_status!=="approved"&&<PageNotice kind="info">This vehicle is {chosenVehicle.verification_status_display.toLowerCase()}. You can save a draft, but publishing requires administrator approval.</PageNotice>}
           </>}
           <div className="wt-publish-grid">
-            <label className="wt-field"><span><CalendarDays size={14}/> Travel date</span><input type="date" min={todayLocal()} value={date} onChange={e=>setDate(e.target.value)} required/></label>
-            <label className="wt-field"><span><Clock3 size={14}/> Departure time</span><input type="time" value={time} onChange={e=>setTime(e.target.value)} required/></label>
+            <label className="wt-field"><span><CalendarDays size={14}/> Travel date</span><input type="date" min={todayLocal()} value={date} onChange={e=>{const nextDate=e.target.value;setDate(nextDate);if(nextDate===indiaDateTime().date&&time<=indiaDateTime().time)setTime(indiaDateTime().time);}} required/></label>
+            <label className="wt-field"><span><Clock3 size={14}/> Departure time (IST)</span><input type="time" min={date===indiaDateTime().date?indiaDateTime().time:undefined} value={time} onChange={e=>setTime(e.target.value)} required/><small className="wt-field-hint">Times are checked against India Standard Time (IST). Past times cannot be selected for today.</small></label>
             <label className="wt-field"><span><Users size={14}/> Passenger seats offered</span><select value={seats} onChange={e=>setSeats(e.target.value)}>{Array.from({length:Math.max(1,Math.min(8,availableSeats))},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
           </div>
         </section>
@@ -298,7 +321,8 @@ export function JourneyPublishContent() {
         <section className="wt-panel wt-publish-section">
           <div className="wt-publish-section-title"><span>03</span><div><h2>Passenger pricing</h2><p>Set the amount you receive for each confirmed passenger seat. WayTogether adds its 30% platform fee separately.</p></div></div>
           <label className="wt-field"><span>Driver amount per passenger (₹)</span><input type="number" min="1" step="0.01" value={driverAmountPerPassenger} onChange={e=>setDriverAmountPerPassenger(e.target.value)} placeholder="350.00" required/><small className="wt-field-hint">This is the amount allocated to the driver for one passenger seat, before the platform fee. You choose the amount; the suggestion is optional.</small></label>
-          {suggestedDriverAmount!==null&&<div className="wt-market-notice info"><b>Suggested amount: {money(suggestedDriverAmount)} per passenger</b><p>Based on the estimated full-route distance at ₹4/km. This is only a reference, not a fixed or required fare.</p><button type="button" className="wt-link-button" onClick={()=>setDriverAmountPerPassenger(suggestedDriverAmount.toFixed(2))}>Use suggested amount</button></div>}
+          {!route&&<div className="wt-market-notice info"><b>Calculate your optional fare suggestion</b><p>First calculate the road distance. WayTogether will estimate a reference amount at ₹4/km; you remain free to enter any reasonable amount.</p><button type="button" className="wt-link-button" onClick={()=>void buildRoute()} disabled={busy||!origin||!destination}>{busy?"Calculating road distance…":"Calculate suggested fare from road distance"}</button></div>}
+          {suggestedDriverAmount!==null&&<div className="wt-market-notice info"><b>Suggested amount: {money(suggestedDriverAmount)} per passenger</b><p>Based on the estimated full-route road distance of {route?.distance_km} km at ₹4/km. This is only a reference, not a fixed or required fare.</p><button type="button" className="wt-link-button" onClick={()=>setDriverAmountPerPassenger(suggestedDriverAmount.toFixed(2))}>Use suggested amount</button></div>}
           <label className="wt-field"><span>Pricing note (optional)</span><input value={expenseNote} onChange={e=>setExpenseNote(e.target.value)} maxLength={500} placeholder="Add a short note about this journey's cost"/></label>
           <div className="wt-expense-estimate wt-price-breakdown">
             <div><small>Driver receives per passenger</small><b>{money(driverAmount)}</b></div>
