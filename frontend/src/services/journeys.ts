@@ -27,6 +27,8 @@ export type JourneyRecord = {
   driver_name: string;
   driver_photo_url: string | null;
   driver_verification_status: string;
+  driver_rating_average: string | null;
+  driver_rating_count: number;
   vehicle_details: JourneyVehicle;
   origin_name: string;
   origin_latitude: string;

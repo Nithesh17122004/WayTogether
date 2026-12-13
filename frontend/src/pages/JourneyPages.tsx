@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import LocationPicker from "../components/LocationPicker";
 import JourneyMap from "../components/JourneyMap";
-import { createBooking } from "../services/bookings";
+import { cancelBooking, createBooking, saveBookingRouteSegment } from "../services/bookings";
 import { hasAuthSession } from "../services/api";
 import {
   cancelJourney, createJourneyDraft, getJourney, getMyJourneys, getMyVehicles, getSavedJourneys, saveJourney, removeSavedJourney,
@@ -55,7 +55,7 @@ function JourneyResultCard({journey}:{journey:JourneyRecord}) {
     <div className="wt-live-cities"><b>{matchedFrom}</b><ArrowRight size={15}/><b>{matchedTo}</b></div>
     {usesIntermediateSegment&&<div className="wt-live-stops">Matches an intermediate segment of the driver's planned route</div>}
     {journey.stops.length>0&&<div className="wt-live-stops"><MapPin size={12}/> Via {journey.stops.map(stop=>stop.location_name).join(" · ")}</div>}
-    <div className="wt-live-driver"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><ShieldCheck size={12}/> Approved driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats</small></span><span className="wt-live-seats"><Users size={13}/>{journey.available_seats} seats available</span></div>
+    <div className="wt-live-driver"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><ShieldCheck size={12}/> Approved driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats{journey.driver_rating_count>0?" · ★ "+journey.driver_rating_average+" ("+journey.driver_rating_count+")":""}</small></span><span className="wt-live-seats"><Users size={13}/>{journey.available_seats} seats available</span></div>
     <div className="wt-live-card-bottom"><span><small>Passenger pays per seat · includes 30% platform fee</small><b>{money(journey.passenger_total_per_passenger)}</b></span><Link to={"/journeys/"+journey.id} className="wt-btn wt-btn-primary">View journey <ArrowRight size={15}/></Link></div>
   </article>;
 }
@@ -339,6 +339,8 @@ export function JourneyDetailContent() {
   const [bookingBusy,setBookingBusy]=useState(false);
   const [seatsRequested,setSeatsRequested]=useState("1");
   const [requestMessage,setRequestMessage]=useState("");
+  const [pickupChoice,setPickupChoice]=useState<LocationChoice|null>(null);
+  const [dropoffChoice,setDropoffChoice]=useState<LocationChoice|null>(null);
   const [isSaved,setIsSaved]=useState(false);
   const [saveBusy,setSaveBusy]=useState(false);
   const [saveNotice,setSaveNotice]=useState("");
@@ -374,18 +376,25 @@ export function JourneyDetailContent() {
   const submitBooking=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     if(!journey)return;
-    if(journey.available_seats<=0){setBookingError("This journey has no remaining seats.");return;}
     setBookingBusy(true);setBookingError("");setBookingNotice("");
+    let createdBookingId:number|null=null;
     try{
+      if(!pickupChoice||!dropoffChoice){setBookingError("Select both pickup and drop-off locations.");return;}
       const result=await createBooking({
         journey:journey.id,
         seats_requested:Number(seatsRequested),
         request_message:requestMessage.trim(),
       });
-      setBookingNotice(result.detail);
+      createdBookingId=result.booking.id;
+      await saveBookingRouteSegment(result.booking.id,
+        {name:pickupChoice.display_name,latitude:pickupChoice.latitude,longitude:pickupChoice.longitude},
+        {name:dropoffChoice.display_name,latitude:dropoffChoice.latitude,longitude:dropoffChoice.longitude},
+      );
+      setBookingNotice(result.detail+" Your requested route segment and fare have been saved. Nearby points may require driver approval.");
       setRequestMessage("");
       loadJourney();
     }catch(err){
+      if(createdBookingId!==null){try{await cancelBooking(createdBookingId);}catch{/* keep the original route-selection error */}}
       setBookingError(err instanceof Error?err.message:"Your booking request could not be sent.");
     }finally{setBookingBusy(false);}
   };
@@ -429,12 +438,15 @@ export function JourneyDetailContent() {
         <div className="wt-summary-line"><span>Passenger seats available</span><b>{journey.available_seats}</b></div>
         <div className="wt-summary-line"><span>Estimated distance</span><b>{journey.route_distance_km?journey.route_distance_km+" km":"Not available"}</b></div>
         <div className="wt-summary-line"><span>Estimated duration</span><b>{displayDuration(journey.route_duration_minutes)}</b></div>
-        <div className="wt-live-driver-profile"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><BadgeCheck size={12}/> Verified driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats</small></span></div>
+        <div className="wt-live-driver-profile"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><BadgeCheck size={12}/> Verified driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats{journey.driver_rating_count>0?" · ★ "+journey.driver_rating_average+" ("+journey.driver_rating_count+")":""}</small></span></div>
         {bookingError&&<PageNotice kind="error">{bookingError}</PageNotice>}
         {bookingNotice&&<PageNotice kind="success">{bookingNotice}</PageNotice>}
-        {journey.available_seats>0?<form className="wt-booking-request-form" onSubmit={submitBooking}>
+        {journey.status==="published"?<form className="wt-booking-request-form" onSubmit={submitBooking}>
           <h3>Request a seat</h3>
-          <label className="wt-field"><span>Number of seats</span><select value={seatsRequested} onChange={e=>setSeatsRequested(e.target.value)}>{Array.from({length:journey.available_seats},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
+          <LocationPicker label="Pickup point" placeholder="Search pickup near the route" value={pickupChoice} onChange={setPickupChoice}/>
+          <LocationPicker label="Drop-off point" placeholder="Search drop-off near the route" value={dropoffChoice} onChange={setDropoffChoice}/>
+          <label className="wt-field"><span>Number of seats</span><select value={seatsRequested} onChange={e=>setSeatsRequested(e.target.value)}>{Array.from({length:journey.seats_offered},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
+          <p className="wt-booking-request-note">The figures below are the whole-route reference. Your final fare is calculated from the selected pickup and drop-off distance and shown in your booking request.</p>
           <div className="wt-price-summary">
             <div><span>Driver amount · {selectedSeatCount} seat(s)</span><b>{money(driverAmountForSeats)}</b></div>
             <div><span>Platform fee · 30%</span><b>{money(platformFeeForSeats)}</b></div>
@@ -444,7 +456,7 @@ export function JourneyDetailContent() {
           <button className="wt-btn wt-btn-primary wt-full" type="submit" disabled={bookingBusy}>{bookingBusy?"Sending request…":"Request "+seatsRequested+" seat(s)"} <ArrowRight size={15}/></button>
           <p className="wt-booking-request-note">Your request is pending until the driver approves it. Seats are not reserved and no payment is collected at this point. Total shown: {money(passengerTotalForSeats)}.</p>
           <Link to="/dashboard/passenger/bookings" className="wt-text-link">View my bookings <ArrowRight size={13}/></Link>
-        </form>:<div className="wt-market-notice info">All passenger seats are currently confirmed. Check again later for availability.</div>}
+        </form>:<div className="wt-market-notice info">This journey is no longer accepting booking requests.</div>}
         <p className="wt-market-footnote">The passenger total is the driver's published amount plus the separately disclosed 30% platform fee. It is charged per seat, so the amount does not change when additional passengers book. Payments and driver payouts remain disabled outside Test Mode.</p>
       </aside>
     </div>

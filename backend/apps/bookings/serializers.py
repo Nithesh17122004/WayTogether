@@ -27,9 +27,9 @@ class BookingSerializer(serializers.ModelSerializer):
     vehicle_registration_number = serializers.SerializerMethodField()
     driver_photo_url = serializers.SerializerMethodField()
     passenger_photo_url = serializers.SerializerMethodField()
-    driver_amount_per_passenger = serializers.DecimalField(source="journey.driver_amount_per_passenger", max_digits=9, decimal_places=2, read_only=True)
-    platform_fee_per_passenger = serializers.DecimalField(source="journey.platform_fee_per_passenger", max_digits=9, decimal_places=2, read_only=True)
-    passenger_total_per_passenger = serializers.DecimalField(source="journey.passenger_total_per_passenger", max_digits=9, decimal_places=2, read_only=True)
+    driver_amount_per_passenger = serializers.SerializerMethodField()
+    platform_fee_per_passenger = serializers.SerializerMethodField()
+    passenger_total_per_passenger = serializers.SerializerMethodField()
     driver_amount_total = serializers.SerializerMethodField()
     platform_fee_total = serializers.SerializerMethodField()
     contact_details_released = serializers.SerializerMethodField()
@@ -40,6 +40,7 @@ class BookingSerializer(serializers.ModelSerializer):
     booking_payment_status = serializers.SerializerMethodField()
     test_payment_status = serializers.SerializerMethodField()
     test_workflow_enabled = serializers.SerializerMethodField()
+    route_segment = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -54,15 +55,46 @@ class BookingSerializer(serializers.ModelSerializer):
             "contact_details_released", "driver_phone", "passenger_phone",
             "status", "estimated_contribution_per_passenger",
             "estimated_contribution_total", "requested_at", "updated_at",
-            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "booking_payment_status", "test_payment_status", "test_workflow_enabled",
+            "responded_at", "cancelled_at", "passenger_completed", "driver_completed", "booking_payment_status", "test_payment_status", "test_workflow_enabled", "route_segment",
         )
         read_only_fields = fields
 
+    def get_route_segment(self, obj):
+        try:
+            segment = obj.route_segment
+        except Exception:
+            return None
+        return {
+            "pickup_name": segment.pickup_name,
+            "dropoff_name": segment.dropoff_name,
+            "pickup_stop_index": segment.pickup_stop_index,
+            "dropoff_stop_index": segment.dropoff_stop_index,
+            "distance_km": str(segment.segment_distance_km),
+            "driver_amount_per_passenger": str(segment.driver_amount_per_passenger),
+            "platform_fee_per_passenger": str(segment.platform_fee_per_passenger),
+            "passenger_total_per_passenger": str(segment.passenger_total_per_passenger),
+            "nearby_points_approved": segment.nearby_points_approved,
+        }
+    def _segment_or_journey(self, obj, field):
+        try:
+            segment = obj.route_segment
+        except Exception:
+            return getattr(obj.journey, field)
+        return getattr(segment, field)
+
+    def get_driver_amount_per_passenger(self, obj):
+        return format(self._segment_or_journey(obj, "driver_amount_per_passenger"), ".2f")
+
+    def get_platform_fee_per_passenger(self, obj):
+        return format(self._segment_or_journey(obj, "platform_fee_per_passenger"), ".2f")
+
+    def get_passenger_total_per_passenger(self, obj):
+        return format(self._segment_or_journey(obj, "passenger_total_per_passenger"), ".2f")
     def get_driver_amount_total(self, obj):
-        return obj.journey.driver_amount_per_passenger * obj.seats_requested
+        return format(self._segment_or_journey(obj, "driver_amount_per_passenger") * obj.seats_requested, ".2f")
 
     def get_platform_fee_total(self, obj):
-        return obj.journey.platform_fee_per_passenger * obj.seats_requested
+        return format(self._segment_or_journey(obj, "platform_fee_per_passenger") * obj.seats_requested, ".2f")
 
     def _contact_details_are_released(self, obj):
         if obj.status != Booking.Status.CONFIRMED:

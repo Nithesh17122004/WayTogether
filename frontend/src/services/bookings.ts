@@ -43,6 +43,7 @@ export type BookingRecord = {
   booking_payment_status?: "created" | "captured" | "failed" | null;
   test_payment_status?: "created" | "succeeded" | "failed" | null;
   test_workflow_enabled?: boolean;
+  route_segment?: {pickup_name:string;dropoff_name:string;distance_km:string;driver_amount_per_passenger:string;platform_fee_per_passenger:string;passenger_total_per_passenger:string;nearby_points_approved:boolean}|null;
 };
 
 export async function createBooking(payload: {
@@ -86,6 +87,38 @@ export async function cancelBooking(id:number) {
   return apiRequest<{detail:string;booking:BookingRecord}>(
     "/bookings/"+id+"/cancel/",
     {method:"POST",body:JSON.stringify({})},
+    true,
+  );
+}
+
+export async function saveBookingRouteSegment(id:number,pickup:{name:string;latitude:number;longitude:number},dropoff:{name:string;latitude:number;longitude:number}) {
+  return apiRequest<{detail:string;pickup:string;dropoff:string;distance_km:string;driver_amount_per_passenger:string;platform_fee_per_passenger:string;passenger_total_per_passenger:string;nearby_points_approved:boolean}>(
+    "/bookings/"+id+"/route-segment/",
+    {method:"POST",body:JSON.stringify({pickup,dropoff})},
+    true,
+  );
+}
+
+export async function approveNearbyBookingPoints(id:number) {
+  return apiRequest<{detail:string}>(
+    "/bookings/"+id+"/approve-nearby-points/",
+    {method:"POST",body:JSON.stringify({})},
+    true,
+  );
+}
+
+export async function rateBooking(id:number,stars:number,comment="") {
+  return apiRequest<{detail:string;rating:{id:number;stars:number;comment:string}}>(
+    "/bookings/"+id+"/rating/",
+    {method:"POST",body:JSON.stringify({stars,comment})},
+    true,
+  );
+}
+
+export async function openBookingDispute(id:number,category:string,description:string) {
+  return apiRequest<{detail:string;dispute_id:number;status:string}>(
+    "/bookings/"+id+"/disputes/",
+    {method:"POST",body:JSON.stringify({category,description})},
     true,
   );
 }

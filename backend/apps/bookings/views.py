@@ -16,7 +16,7 @@ from apps.drivers.services import recompute_driver_status, recompute_vehicle_sta
 from apps.journeys.models import Journey
 from apps.trust.models import Notification
 from apps.trust.services import notify_booking_participants
-from .models import Booking
+from .models import Booking, BookingRouteSegment
 from .permissions import IsVerifiedDriver, IsVerifiedPassenger
 from .serializers import BookingRequestSerializer, BookingSerializer
 from .services import refresh_contribution_estimates
@@ -105,22 +105,32 @@ class PassengerBookingCreateView(APIView):
                         status=status.HTTP_409_CONFLICT,
                     )
 
-                confirmed = Booking.objects.filter(
-                    journey=journey,
-                    status=Booking.Status.CONFIRMED,
-                ).aggregate(total=Sum("seats_requested"))["total"] or 0
-                available = max(0, journey.seats_offered - confirmed)
-                if seats_requested > available:
-                    return Response(
-                        {"detail": f"Only {available} seat(s) are currently available."},
-                        status=status.HTTP_409_CONFLICT,
-                    )
-
                 booking = Booking.objects.create(
                     journey=journey,
                     passenger=request.user,
                     seats_requested=seats_requested,
                     request_message=request_message,
+                )
+                # Backward-compatible default: clients that do not yet send a
+                # custom segment request the complete published route.
+                whole_distance = journey.route_distance_km or Decimal("0.01")
+                whole_dropoff_index = max(1, len(journey.route_geometry) - 1) if journey.route_geometry else 32767
+                whole_fee = journey.platform_fee_per_passenger
+                BookingRouteSegment.objects.create(
+                    booking=booking,
+                    pickup_stop_index=0,
+                    dropoff_stop_index=whole_dropoff_index,
+                    pickup_name=journey.origin_name,
+                    dropoff_name=journey.destination_name,
+                    pickup_latitude=journey.origin_latitude,
+                    pickup_longitude=journey.origin_longitude,
+                    dropoff_latitude=journey.destination_latitude,
+                    dropoff_longitude=journey.destination_longitude,
+                    segment_distance_km=whole_distance,
+                    driver_amount_per_passenger=journey.driver_amount_per_passenger,
+                    platform_fee_per_passenger=whole_fee,
+                    passenger_total_per_passenger=journey.passenger_total_per_passenger,
+                    nearby_points_approved=True,
                 )
                 refresh_contribution_estimates(journey)
                 from apps.trust.services import notify
@@ -233,14 +243,37 @@ class BookingApproveView(APIView):
                         status=status.HTTP_403_FORBIDDEN,
                     )
 
-                confirmed = Booking.objects.filter(
-                    journey=journey,
-                    status=Booking.Status.CONFIRMED,
-                ).aggregate(total=Sum("seats_requested"))["total"] or 0
-                available = max(0, journey.seats_offered - confirmed)
+                try:
+                    requested_segment = booking.route_segment
+                except BookingRouteSegment.DoesNotExist:
+                    return Response(
+                        {"detail": "The passenger must select pickup and drop-off points before approval."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if not requested_segment.nearby_points_approved:
+                    return Response(
+                        {"detail": "Approve the requested nearby pickup/drop-off points before confirming this booking."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+
+                confirmed_bookings = Booking.objects.filter(
+                    journey=journey, status=Booking.Status.CONFIRMED
+                ).select_related("route_segment")
+                occupied = 0
+                for existing in confirmed_bookings:
+                    existing_segment = getattr(existing, "route_segment", None)
+                    if existing_segment is None:
+                        # Legacy whole-route bookings conservatively occupy every segment.
+                        occupied += existing.seats_requested
+                        continue
+                    if max(existing_segment.pickup_stop_index, requested_segment.pickup_stop_index) < min(
+                        existing_segment.dropoff_stop_index, requested_segment.dropoff_stop_index
+                    ):
+                        occupied += existing.seats_requested
+                available = max(0, journey.seats_offered - occupied)
                 if booking.seats_requested > available:
                     return Response(
-                        {"detail": f"Not enough seats remain. Only {available} seat(s) are available."},
+                        {"detail": f"Not enough seats on this route segment. Only {available} seat(s) are available."},
                         status=status.HTTP_409_CONFLICT,
                     )
 
@@ -325,19 +358,10 @@ class BookingCancelView(APIView):
             if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
                 return Response({"detail": "This booking is no longer active."}, status=409)
 
-            # A verified payment locks cancellation; refunds must be handled by support.
-            from apps.finance.models import BookingRazorpayPayment, BookingTestPayment
-            razorpay_paid = BookingRazorpayPayment.objects.filter(
-                booking=booking, status=BookingRazorpayPayment.Status.CAPTURED
-            ).exists()
-            sandbox_paid = booking.payments.filter(
-                status=BookingTestPayment.Status.SUCCEEDED
-            ).exists()
-            if razorpay_paid or sandbox_paid:
-                return Response(
-                    {"detail": "This booking has a verified payment and cannot be cancelled here. Please contact WayTogether support for assistance."},
-                    status=status.HTTP_409_CONFLICT,
-                )
+            from .cancellation import record_booking_cancellation_settlement
+            settlement = record_booking_cancellation_settlement(
+                booking, request.user, reason=str(request.data.get("reason", ""))[:500]
+            )
 
             if journey_has_departed(journey):
                 return Response({"detail": "Bookings cannot be cancelled after the journey has departed."}, status=409)
@@ -357,7 +381,31 @@ class BookingCancelView(APIView):
             if was_confirmed:
                 refresh_contribution_estimates(journey)
 
-        return Response({"detail": "Booking cancelled. Confirmed seats have been released.", "booking": _read_booking(booking, request)})
+        detail = "Booking cancelled. Confirmed seats have been released."
+        if settlement:
+            detail += f" Refund policy calculation: {settlement.refund_percent}% ({settlement.refund_amount} INR)."
+            if settlement.refund_status == "simulated_test_only":
+                detail += " This is a test-only ledger entry; no money was transferred."
+            else:
+                detail += " Provider refund processing is still required; no money was transferred by this action."
+            detail += " The retained amount remains unallocated pending the approved driver/platform split policy."
+        settlement_data = None
+        if settlement:
+            settlement_data = {
+                "amount_paid": str(settlement.amount_paid),
+                "refund_percent": str(settlement.refund_percent),
+                "refund_amount": str(settlement.refund_amount),
+                "retained_amount": str(settlement.retained_amount),
+                "driver_retained_amount": str(settlement.driver_retained_amount) if settlement.driver_retained_amount is not None else None,
+                "platform_retained_amount": str(settlement.platform_retained_amount) if settlement.platform_retained_amount is not None else None,
+                "retained_allocation_status": settlement.retained_allocation_status,
+                "refund_status": settlement.refund_status,
+            }
+        return Response({
+            "detail": detail,
+            "booking": _read_booking(booking, request),
+            "cancellation_settlement": settlement_data,
+        })
 
 
 class BookingDetailView(APIView):

@@ -5,7 +5,7 @@ import {
   ShieldCheck, Users, XCircle,
 } from "lucide-react";
 import {
-  approveBooking, cancelBooking, declineBooking, getDriverBookingRequests,
+  approveBooking, approveNearbyBookingPoints, cancelBooking, declineBooking, getDriverBookingRequests, rateBooking, openBookingDispute,
   getMyBookings, type BookingRecord, type BookingStatus,
 } from "../services/bookings";
 import { confirmBookingTestCompletion, getDriverTestPayouts, createBookingRazorpayOrder, verifyBookingRazorpayPayment, markBookingRazorpayPaymentFailed, launchRazorpayCheckout } from "../services/finance";
@@ -38,6 +38,8 @@ export function PassengerBookingsContent() {
   const [busyId,setBusyId]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [ratingStars,setRatingStars]=useState("5");
+  const [disputeDescriptions,setDisputeDescriptions]=useState<Record<number,string>>({});
   const load=()=>{
     setLoading(true);setError("");
     getMyBookings().then(setBookings)
@@ -45,6 +47,24 @@ export function PassengerBookingsContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[]);
+  const submitDispute=async(booking:BookingRecord)=>{
+    const description=disputeDescriptions[booking.id]??"";
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await openBookingDispute(booking.id,"booking_issue",description);
+      setNotice(result.detail);
+      setDisputeDescriptions(values=>({...values,[booking.id]:""}));
+    }catch(err){setError(err instanceof Error?err.message:"Dispute could not be submitted.");}
+    finally{setBusyId(null);}
+  };
+  const submitRating=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await rateBooking(booking.id,Number(ratingStars));
+      setNotice(result.detail);
+    }catch(err){setError(err instanceof Error?err.message:"Rating could not be submitted.");}
+    finally{setBusyId(null);}
+  };
   const payBooking=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
@@ -116,10 +136,12 @@ export function PassengerBookingsContent() {
           {booking.booking_payment_status!=="captured"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payBooking(booking)}>{busyId===booking.id?"Opening secure checkout…":"Pay "+money(booking.estimated_contribution_total)+" with Razorpay"}</button>:<span className="wt-payment-confirmed">Payment verified · contacts and messages unlocked</span>}
           {booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||booking.passenger_completed} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
         </div>}
+        {booking.status==="confirmed"&&<details className="wt-booking-message"><summary>Report a booking issue</summary><textarea rows={3} maxLength={4000} value={disputeDescriptions[booking.id]??""} onChange={e=>setDisputeDescriptions(values=>({...values,[booking.id]:e.target.value}))} placeholder="Describe the issue (at least 20 characters)."/><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||(disputeDescriptions[booking.id]??"").trim().length<20} onClick={()=>submitDispute(booking)}>Submit report</button></details>}
+        {booking.passenger_completed&&booking.driver_completed&&<div className="wt-booking-actions"><label className="wt-field"><span>Rate your journey partner</span><select value={ratingStars} onChange={e=>setRatingStars(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} star{n===1?"":"s"}</option>)}</select></label><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>submitRating(booking)}>Submit rating</button></div>}
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
-        <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&!booking.contact_details_released&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel request</button>}{booking.contact_details_released&&<span className="wt-booking-footnote">Paid bookings cannot be cancelled here. Contact support for assistance.</span>}</div>
+        <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel booking</button>}{booking.contact_details_released&&<span className="wt-booking-footnote">Paid booking cancellations follow the published refund tiers. Live-provider refunds may require support processing.</span>}</div>
       </article>)}</div>}
-    <p className="wt-market-footnote">Passenger totals include the driver's published per-seat amount plus the separately disclosed 30% platform commission. WayTogether absorbs Razorpay processing charges; no extra payment fee is added to passenger checkout and driver payouts are not reduced. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
+    <p className="wt-market-footnote">Cancellation refunds: more than 24 hours before departure — 100%; 6–24 hours — 90%; under 6 hours — 50%; driver cancellation — 100%. Any retained amount remains unallocated until the driver/platform split policy is approved. Live-provider refunds may require support processing. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
   </div>;
 }
 
@@ -131,6 +153,8 @@ export function DriverBookingRequestsContent() {
   const [busyId,setBusyId]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [ratingStars,setRatingStars]=useState("5");
+  const [disputeDescriptions,setDisputeDescriptions]=useState<Record<number,string>>({});
   const [payouts,setPayouts]=useState<Array<{booking_id:number;driver_amount:string;platform_fee:string;status:string;note:string}>>([]);
   const load=()=>{
     setLoading(true);setError("");
@@ -139,6 +163,24 @@ export function DriverBookingRequestsContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[filter]);
+  const submitDispute=async(booking:BookingRecord)=>{
+    const description=disputeDescriptions[booking.id]??"";
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await openBookingDispute(booking.id,"booking_issue",description);
+      setNotice(result.detail);
+      setDisputeDescriptions(values=>({...values,[booking.id]:""}));
+    }catch(err){setError(err instanceof Error?err.message:"Dispute could not be submitted.");}
+    finally{setBusyId(null);}
+  };
+  const submitRating=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await rateBooking(booking.id,Number(ratingStars));
+      setNotice(result.detail);
+    }catch(err){setError(err instanceof Error?err.message:"Rating could not be submitted.");}
+    finally{setBusyId(null);}
+  };
   const confirmRide=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
@@ -146,6 +188,15 @@ export function DriverBookingRequestsContent() {
       setNotice(result.payout?result.payout.note+" Driver ledger: ₹"+result.payout.amount+"; WayTogether commission: ₹"+result.payout.platform_fee:result.detail);
       load();
     }catch(err){setError(err instanceof Error?err.message:"Completion confirmation failed.");}
+    finally{setBusyId(null);}
+  };
+  const approveNearby=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await approveNearbyBookingPoints(booking.id);
+      setNotice(result.detail);
+      load();
+    }catch(err){setError(err instanceof Error?err.message:"Nearby pickup/drop-off approval failed.");}
     finally{setBusyId(null);}
   };
   const decide=async(booking:BookingRecord,decision:"approve"|"decline")=>{
@@ -188,11 +239,15 @@ export function DriverBookingRequestsContent() {
         </div>}
         {booking.status==="confirmed"&&!booking.contact_details_released&&<p className="wt-booking-footnote">Passenger name, profile photo and phone number are shown here after the passenger payment is successfully verified.</p>}
         {booking.request_message&&<p className="wt-booking-message">Passenger note: {booking.request_message}</p>}
+        {booking.route_segment&&<div className="wt-booking-message"><b>Passenger route:</b> {booking.route_segment.pickup_name} → {booking.route_segment.dropoff_name} · {booking.route_segment.distance_km} km · {money(booking.route_segment.passenger_total_per_passenger)} per seat</div>}
+        {booking.status==="pending"&&booking.route_segment&&!booking.route_segment.nearby_points_approved&&<div className="wt-booking-actions"><span className="wt-booking-footnote">Nearby pickup/drop-off points require your approval.</span><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>approveNearby(booking)}>Approve nearby points</button></div>}
         {(booking.status==="pending"||booking.status==="confirmed")&&<div className="wt-booking-contribution"><span>Passenger total · {booking.seats_requested} seat(s)</span><b>{money(booking.estimated_contribution_total)}</b><small>Driver amount: {money(booking.driver_amount_total)} · Platform fee (30%): {money(booking.platform_fee_total)} · {money(booking.passenger_total_per_passenger)} per seat</small></div>}
         {booking.status==="pending"&&<>
           <label className="wt-field wt-booking-response"><span>Optional response to passenger</span><input value={responses[booking.id]??""} onChange={e=>setResponses(v=>({...v,[booking.id]:e.target.value}))} maxLength={500} placeholder="Add a pickup instruction or response"/></label>
           <div className="wt-booking-actions"><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>decide(booking,"decline")}>Decline</button><button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>decide(booking,"approve")}><Check size={14}/> Approve and reserve seats</button></div>
         </>}
+        {booking.status==="confirmed"&&<details className="wt-booking-message"><summary>Report a booking issue</summary><textarea rows={3} maxLength={4000} value={disputeDescriptions[booking.id]??""} onChange={e=>setDisputeDescriptions(values=>({...values,[booking.id]:e.target.value}))} placeholder="Describe the issue (at least 20 characters)."/><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||(disputeDescriptions[booking.id]??"").trim().length<20} onClick={()=>submitDispute(booking)}>Submit report</button></details>}
+        {booking.passenger_completed&&booking.driver_completed&&<div className="wt-booking-actions"><label className="wt-field"><span>Rate your passenger</span><select value={ratingStars} onChange={e=>setRatingStars(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} star{n===1?"":"s"}</option>)}</select></label><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>submitRating(booking)}>Submit rating</button></div>}
         {booking.status==="confirmed"&&booking.booking_payment_status==="captured"&&<div className="wt-booking-actions"><span className="wt-booking-footnote">Passenger completion: {booking.passenger_completed?"confirmed":"waiting"} · Driver completion: {booking.driver_completed?"confirmed":"waiting"}</span>{!booking.driver_completed&&booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>Confirm ride completed</button>}</div>}
         {booking.status!=="pending"&&booking.driver_response&&<p className="wt-booking-message driver">Your response: {booking.driver_response}</p>}
         <div className="wt-booking-bottom-link"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey</Link></div>

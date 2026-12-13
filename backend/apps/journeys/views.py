@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Avg, Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status
@@ -39,7 +39,7 @@ def _best_matching_segment(journey, origin_lat, origin_lon, destination_lat, des
         )
         if origin_distance > radius_km:
             continue
-        for destination_point in points[origin_index + 1:]:
+        for destination_index, destination_point in enumerate(points[origin_index + 1:], start=origin_index + 1):
             destination_distance = haversine_km(
                 destination_lat, destination_lon,
                 destination_point[1], destination_point[2],
@@ -54,8 +54,23 @@ def _best_matching_segment(journey, origin_lat, origin_lon, destination_lat, des
                     destination_distance,
                     origin_point[0],
                     destination_point[0],
+                    origin_index,
+                    destination_index,
                 )
     return best
+
+
+
+def _nearest_route_vertex_index(journey, latitude, longitude):
+    geometry = journey.route_geometry or []
+    if len(geometry) < 2:
+        return None
+    return min(
+        range(len(geometry)),
+        key=lambda index: haversine_km(
+            latitude, longitude, geometry[index][1], geometry[index][0]
+        ),
+    )
 
 
 def _published_queryset():
@@ -78,9 +93,13 @@ def _published_queryset():
             vehicle__verification_status=Vehicle.VerificationStatus.APPROVED,
         )
         .select_related("driver", "vehicle", "driver__driver_profile")
+        .annotate(
+            _driver_rating_average=Avg("driver__received_booking_ratings__stars"),
+            _driver_rating_count=Count("driver__received_booking_ratings", distinct=True),
+        )
         .prefetch_related(
             "stops",
-            Prefetch("bookings", queryset=Booking.objects.filter(status=Booking.Status.CONFIRMED), to_attr="_confirmed_bookings"),
+            Prefetch("bookings", queryset=Booking.objects.filter(status=Booking.Status.CONFIRMED).select_related("route_segment"), to_attr="_confirmed_bookings"),
         )
         .distinct()
     )
@@ -180,24 +199,53 @@ class JourneyListCreateView(APIView):
             queryset = queryset.filter(departure_time__gt=timezone.localtime().time().replace(tzinfo=None))
         matches = []
         for journey in queryset[:1000]:
-            confirmed_seats = sum(item.seats_requested for item in journey._confirmed_bookings)
-            journey._confirmed_seats = confirmed_seats
-            if journey.seats_offered - confirmed_seats < seats:
-                continue
             match = _best_matching_segment(
                 journey, origin_lat, origin_lon, destination_lat, destination_lon, radius
             )
-            if match:
-                (
-                    journey._route_match_score,
-                    origin_distance,
-                    destination_distance,
-                    journey._matched_origin_name,
-                    journey._matched_destination_name,
-                ) = match
-                journey._origin_match_distance_km = round(origin_distance, 1)
-                journey._destination_match_distance_km = round(destination_distance, 1)
-                matches.append(journey)
+            if not match:
+                continue
+            (
+                journey._route_match_score,
+                origin_distance,
+                destination_distance,
+                journey._matched_origin_name,
+                journey._matched_destination_name,
+                matched_pickup_stop_index,
+                matched_dropoff_stop_index,
+            ) = match
+            if len(journey.route_geometry or []) >= 2:
+                route_stops = list(journey.stops.all())
+                route_points = [
+                    (journey.origin_latitude, journey.origin_longitude),
+                    *[(stop.latitude, stop.longitude) for stop in route_stops],
+                    (journey.destination_latitude, journey.destination_longitude),
+                ]
+                pickup_lat, pickup_lon = route_points[matched_pickup_stop_index]
+                drop_lat, drop_lon = route_points[matched_dropoff_stop_index]
+                pickup_vertex = _nearest_route_vertex_index(journey, pickup_lat, pickup_lon)
+                dropoff_vertex = _nearest_route_vertex_index(journey, drop_lat, drop_lon)
+            else:
+                # Legacy routes without encoded geometry still use ordered stop
+                # indexes for conservative whole-route capacity matching.
+                pickup_vertex = matched_pickup_stop_index
+                dropoff_vertex = matched_dropoff_stop_index
+            if pickup_vertex is None or dropoff_vertex is None or pickup_vertex >= dropoff_vertex:
+                continue
+            occupied = 0
+            for booking in journey._confirmed_bookings:
+                segment = getattr(booking, "route_segment", None)
+                if segment is None:
+                    occupied += booking.seats_requested
+                    continue
+                if max(segment.pickup_stop_index, pickup_vertex) < min(segment.dropoff_stop_index, dropoff_vertex):
+                    occupied += booking.seats_requested
+            journey._confirmed_seats = occupied
+            journey._available_seats_for_match = max(0, journey.seats_offered - occupied)
+            if journey._available_seats_for_match < seats:
+                continue
+            journey._origin_match_distance_km = round(origin_distance, 1)
+            journey._destination_match_distance_km = round(destination_distance, 1)
+            matches.append(journey)
 
         matches.sort(key=lambda item: (
             item._route_match_score,
@@ -357,6 +405,15 @@ class JourneyCancelView(APIView):
                 )
                 .select_related("passenger")
             )
+            from apps.bookings.cancellation import record_booking_cancellation_settlement
+            refund_records = 0
+            for booking in affected_bookings:
+                if booking.status == Booking.Status.CONFIRMED:
+                    if record_booking_cancellation_settlement(
+                        booking, request.user, reason="Driver cancelled the journey"
+                    ):
+                        refund_records += 1
+
             Booking.objects.filter(
                 pk__in=[item.pk for item in affected_bookings],
             ).update(
@@ -379,7 +436,7 @@ class JourneyCancelView(APIView):
             journey.save(update_fields=["status", "updated_at"])
 
         return Response({
-            "detail": "Journey cancelled. All pending requests and confirmed bookings have been cancelled.",
+            "detail": f"Journey cancelled. All pending requests and confirmed bookings have been cancelled. Refund calculations recorded for {refund_records} paid booking(s); live provider refunds may still require support processing.",
             "status": journey.status,
         })
 
