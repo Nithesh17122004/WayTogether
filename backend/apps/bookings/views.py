@@ -389,7 +389,21 @@ class BookingCancelView(APIView):
             else:
                 detail += " Provider refund processing is still required; no money was transferred by this action."
             detail += " The retained amount remains unallocated pending the approved driver/platform split policy."
-        return Response({"detail": detail, "booking": _read_booking(booking, request)})
+        settlement_data = None
+        if settlement:
+            settlement_data = {
+                "amount_paid": str(settlement.amount_paid),
+                "refund_percent": str(settlement.refund_percent),
+                "refund_amount": str(settlement.refund_amount),
+                "retained_amount": str(settlement.retained_amount),
+                "retained_allocation_status": settlement.retained_allocation_status,
+                "refund_status": settlement.refund_status,
+            }
+        return Response({
+            "detail": detail,
+            "booking": _read_booking(booking, request),
+            "cancellation_settlement": settlement_data,
+        })
 
 
 class BookingDetailView(APIView):
