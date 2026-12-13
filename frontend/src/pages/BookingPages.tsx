@@ -5,7 +5,7 @@ import {
   ShieldCheck, Users, XCircle,
 } from "lucide-react";
 import {
-  approveBooking, approveNearbyBookingPoints, cancelBooking, declineBooking, getDriverBookingRequests, rateBooking,
+  approveBooking, approveNearbyBookingPoints, cancelBooking, declineBooking, getDriverBookingRequests, rateBooking, openBookingDispute,
   getMyBookings, type BookingRecord, type BookingStatus,
 } from "../services/bookings";
 import { confirmBookingTestCompletion, getDriverTestPayouts, createBookingRazorpayOrder, verifyBookingRazorpayPayment, markBookingRazorpayPaymentFailed, launchRazorpayCheckout } from "../services/finance";
