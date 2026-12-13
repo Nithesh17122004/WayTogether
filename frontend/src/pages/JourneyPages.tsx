@@ -439,8 +439,8 @@ export function JourneyDetailContent() {
         {bookingNotice&&<PageNotice kind="success">{bookingNotice}</PageNotice>}
         {journey.available_seats>0?<form className="wt-booking-request-form" onSubmit={submitBooking}>
           <h3>Request a seat</h3>
-          <label className="wt-field"><span>Pickup point</span><LocationPicker label="Pickup point" placeholder="Search pickup near the route" value={pickupChoice} onChange={setPickupChoice}/></label>
-          <label className="wt-field"><span>Drop-off point</span><LocationPicker label="Drop-off point" placeholder="Search drop-off near the route" value={dropoffChoice} onChange={setDropoffChoice}/></label>
+          <LocationPicker label="Pickup point" placeholder="Search pickup near the route" value={pickupChoice} onChange={setPickupChoice}/>
+          <LocationPicker label="Drop-off point" placeholder="Search drop-off near the route" value={dropoffChoice} onChange={setDropoffChoice}/>
           <label className="wt-field"><span>Number of seats</span><select value={seatsRequested} onChange={e=>setSeatsRequested(e.target.value)}>{Array.from({length:journey.available_seats},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
           <div className="wt-price-summary">
             <div><span>Driver amount · {selectedSeatCount} seat(s)</span><b>{money(driverAmountForSeats)}</b></div>
