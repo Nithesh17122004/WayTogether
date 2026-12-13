@@ -38,6 +38,7 @@ export type JourneyRecord = {
   departure_time: string;
   seats_offered: number;
   driver_amount_per_passenger: string;
+  suggested_driver_amount_per_passenger: string | null;
   platform_fee_percent: string;
   platform_fee_per_passenger: string;
   passenger_total_per_passenger: string;

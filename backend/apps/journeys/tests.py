@@ -174,6 +174,9 @@ class JourneyApiTests(APITestCase):
         self.assertEqual(response.data["platform_fee_per_passenger"], "105.00")
         self.assertEqual(response.data["passenger_total_per_passenger"], "455.00")
         self.assertEqual(response.data["estimated_contribution_per_passenger"], "455.00")
+        self.assertEqual(response.data["suggested_driver_amount_per_passenger"], Decimal("1400.00"))
+        # The suggestion is informational; the driver-entered amount remains the fare base.
+        self.assertEqual(response.data["driver_amount_per_passenger"], "350.00")
 
     def test_passenger_cannot_create_a_journey(self):
         passenger = User.objects.create_user(

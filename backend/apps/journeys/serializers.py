@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.utils import timezone
 from rest_framework import serializers
@@ -43,6 +43,7 @@ class JourneySerializer(serializers.ModelSerializer):
         max_digits=10, decimal_places=2, read_only=True
     )
     platform_fee_percent = serializers.SerializerMethodField()
+    suggested_driver_amount_per_passenger = serializers.SerializerMethodField()
     origin_match_distance_km = serializers.SerializerMethodField()
     destination_match_distance_km = serializers.SerializerMethodField()
     matched_origin_name = serializers.SerializerMethodField()
@@ -57,7 +58,7 @@ class JourneySerializer(serializers.ModelSerializer):
             "origin_name", "origin_latitude", "origin_longitude",
             "destination_name", "destination_latitude", "destination_longitude",
             "travel_date", "departure_time", "seats_offered",
-            "driver_amount_per_passenger", "platform_fee_percent",
+            "driver_amount_per_passenger", "suggested_driver_amount_per_passenger", "platform_fee_percent",
             "platform_fee_per_passenger", "passenger_total_per_passenger",
             "fuel_expense", "toll_expense", "parking_expense", "other_expense",
             "estimated_total_expenses", "estimated_contribution_per_passenger",
@@ -71,13 +72,21 @@ class JourneySerializer(serializers.ModelSerializer):
         read_only_fields = (
             "id", "driver_name", "driver_photo_url", "driver_verification_status", "vehicle_details",
             "estimated_total_expenses", "estimated_contribution_per_passenger",
-            "platform_fee_per_passenger", "passenger_total_per_passenger", "platform_fee_percent",
+            "platform_fee_per_passenger", "passenger_total_per_passenger", "suggested_driver_amount_per_passenger", "platform_fee_percent",
             "status", "published_at", "created_at", "updated_at",
             "origin_match_distance_km", "destination_match_distance_km",
         )
 
     def get_platform_fee_percent(self, obj):
         return "30.00"
+
+    def get_suggested_driver_amount_per_passenger(self, obj):
+        """Return a non-binding whole-route fare suggestion at ₹4 per km."""
+        if obj.route_distance_km is None:
+            return None
+        return (obj.route_distance_km * Decimal("4.00")).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
 
     def get_driver_verification_status(self, obj):
         profile = getattr(obj.driver, "driver_profile", None)
