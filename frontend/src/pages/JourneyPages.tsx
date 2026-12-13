@@ -338,7 +338,9 @@ export function JourneyDetailContent() {
   const [bookingNotice,setBookingNotice]=useState("");
   const [bookingBusy,setBookingBusy]=useState(false);
   const [seatsRequested,setSeatsRequested]=useState("1");
-  const [requestMessage,setRequestMessage]=useState("");\n  const [pickupChoice,setPickupChoice]=useState<LocationChoice|null>(null);\n  const [dropoffChoice,setDropoffChoice]=useState<LocationChoice|null>(null);
+  const [requestMessage,setRequestMessage]=useState("");
+  const [pickupChoice,setPickupChoice]=useState<LocationChoice|null>(null);
+  const [dropoffChoice,setDropoffChoice]=useState<LocationChoice|null>(null);
   const [isSaved,setIsSaved]=useState(false);
   const [saveBusy,setSaveBusy]=useState(false);
   const [saveNotice,setSaveNotice]=useState("");
