@@ -39,6 +39,7 @@ export function PassengerBookingsContent() {
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [ratingStars,setRatingStars]=useState("5");
+  const [disputeDescriptions,setDisputeDescriptions]=useState<Record<number,string>>({});
   const load=()=>{
     setLoading(true);setError("");
     getMyBookings().then(setBookings)
@@ -46,6 +47,16 @@ export function PassengerBookingsContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[]);
+  const submitDispute=async(booking:BookingRecord)=>{
+    const description=disputeDescriptions[booking.id]??"";
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await openBookingDispute(booking.id,"booking_issue",description);
+      setNotice(result.detail);
+      setDisputeDescriptions(values=>({...values,[booking.id]:""}));
+    }catch(err){setError(err instanceof Error?err.message:"Dispute could not be submitted.");}
+    finally{setBusyId(null);}
+  };
   const submitRating=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
@@ -125,6 +136,7 @@ export function PassengerBookingsContent() {
           {booking.booking_payment_status!=="captured"?<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>payBooking(booking)}>{busyId===booking.id?"Opening secure checkout…":"Pay "+money(booking.estimated_contribution_total)+" with Razorpay"}</button>:<span className="wt-payment-confirmed">Payment verified · contacts and messages unlocked</span>}
           {booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||booking.passenger_completed} onClick={()=>confirmRide(booking)}>{booking.passenger_completed?"Completion confirmed":"Confirm ride completed"}</button>}
         </div>}
+        {booking.status==="confirmed"&&<details className="wt-booking-message"><summary>Report a booking issue</summary><textarea rows={3} maxLength={4000} value={disputeDescriptions[booking.id]??""} onChange={e=>setDisputeDescriptions(values=>({...values,[booking.id]:e.target.value}))} placeholder="Describe the issue (at least 20 characters)."/><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||(disputeDescriptions[booking.id]??"").trim().length<20} onClick={()=>submitDispute(booking)}>Submit report</button></details>}
         {booking.passenger_completed&&booking.driver_completed&&<div className="wt-booking-actions"><label className="wt-field"><span>Rate your journey partner</span><select value={ratingStars} onChange={e=>setRatingStars(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} star{n===1?"":"s"}</option>)}</select></label><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>submitRating(booking)}>Submit rating</button></div>}
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
         <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel booking</button>}{booking.contact_details_released&&<span className="wt-booking-footnote">Paid booking cancellations follow the published refund tiers. Live-provider refunds may require support processing.</span>}</div>
@@ -142,6 +154,7 @@ export function DriverBookingRequestsContent() {
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [ratingStars,setRatingStars]=useState("5");
+  const [disputeDescriptions,setDisputeDescriptions]=useState<Record<number,string>>({});
   const [payouts,setPayouts]=useState<Array<{booking_id:number;driver_amount:string;platform_fee:string;status:string;note:string}>>([]);
   const load=()=>{
     setLoading(true);setError("");
@@ -150,6 +163,16 @@ export function DriverBookingRequestsContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[filter]);
+  const submitDispute=async(booking:BookingRecord)=>{
+    const description=disputeDescriptions[booking.id]??"";
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await openBookingDispute(booking.id,"booking_issue",description);
+      setNotice(result.detail);
+      setDisputeDescriptions(values=>({...values,[booking.id]:""}));
+    }catch(err){setError(err instanceof Error?err.message:"Dispute could not be submitted.");}
+    finally{setBusyId(null);}
+  };
   const submitRating=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
@@ -223,6 +246,7 @@ export function DriverBookingRequestsContent() {
           <label className="wt-field wt-booking-response"><span>Optional response to passenger</span><input value={responses[booking.id]??""} onChange={e=>setResponses(v=>({...v,[booking.id]:e.target.value}))} maxLength={500} placeholder="Add a pickup instruction or response"/></label>
           <div className="wt-booking-actions"><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>decide(booking,"decline")}>Decline</button><button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>decide(booking,"approve")}><Check size={14}/> Approve and reserve seats</button></div>
         </>}
+        {booking.status==="confirmed"&&<details className="wt-booking-message"><summary>Report a booking issue</summary><textarea rows={3} maxLength={4000} value={disputeDescriptions[booking.id]??""} onChange={e=>setDisputeDescriptions(values=>({...values,[booking.id]:e.target.value}))} placeholder="Describe the issue (at least 20 characters)."/><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id||(disputeDescriptions[booking.id]??"").trim().length<20} onClick={()=>submitDispute(booking)}>Submit report</button></details>}
         {booking.passenger_completed&&booking.driver_completed&&<div className="wt-booking-actions"><label className="wt-field"><span>Rate your passenger</span><select value={ratingStars} onChange={e=>setRatingStars(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} star{n===1?"":"s"}</option>)}</select></label><button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>submitRating(booking)}>Submit rating</button></div>}
         {booking.status==="confirmed"&&booking.booking_payment_status==="captured"&&<div className="wt-booking-actions"><span className="wt-booking-footnote">Passenger completion: {booking.passenger_completed?"confirmed":"waiting"} · Driver completion: {booking.driver_completed?"confirmed":"waiting"}</span>{!booking.driver_completed&&booking.booking_payment_status==="captured"&&<button type="button" className="wt-btn wt-btn-primary" disabled={busyId===booking.id} onClick={()=>confirmRide(booking)}>Confirm ride completed</button>}</div>}
         {booking.status!=="pending"&&booking.driver_response&&<p className="wt-booking-message driver">Your response: {booking.driver_response}</p>}
