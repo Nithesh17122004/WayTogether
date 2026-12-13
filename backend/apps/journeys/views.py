@@ -229,9 +229,8 @@ class JourneyListCreateView(APIView):
                 continue
             occupied = 0
             for booking in journey._confirmed_bookings:
-                try:
-                    segment = booking.route_segment
-                except Exception:
+                segment = getattr(booking, "route_segment", None)
+                if segment is None:
                     occupied += booking.seats_requested
                     continue
                 if max(segment.pickup_stop_index, pickup_vertex) < min(segment.dropoff_stop_index, dropoff_vertex):
