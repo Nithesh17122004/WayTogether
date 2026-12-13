@@ -445,7 +445,7 @@ export function JourneyDetailContent() {
           <h3>Request a seat</h3>
           <LocationPicker label="Pickup point" placeholder="Search pickup near the route" value={pickupChoice} onChange={setPickupChoice}/>
           <LocationPicker label="Drop-off point" placeholder="Search drop-off near the route" value={dropoffChoice} onChange={setDropoffChoice}/>
-          <label className="wt-field"><span>Number of seats</span><select value={seatsRequested} onChange={e=>setSeatsRequested(e.target.value)}>{Array.from({length:journey.available_seats},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
+          <label className="wt-field"><span>Number of seats</span><select value={seatsRequested} onChange={e=>setSeatsRequested(e.target.value)}>{Array.from({length:journey.seats_offered},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
           <div className="wt-price-summary">
             <div><span>Driver amount · {selectedSeatCount} seat(s)</span><b>{money(driverAmountForSeats)}</b></div>
             <div><span>Platform fee · 30%</span><b>{money(platformFeeForSeats)}</b></div>
@@ -455,7 +455,7 @@ export function JourneyDetailContent() {
           <button className="wt-btn wt-btn-primary wt-full" type="submit" disabled={bookingBusy}>{bookingBusy?"Sending request…":"Request "+seatsRequested+" seat(s)"} <ArrowRight size={15}/></button>
           <p className="wt-booking-request-note">Your request is pending until the driver approves it. Seats are not reserved and no payment is collected at this point. Total shown: {money(passengerTotalForSeats)}.</p>
           <Link to="/dashboard/passenger/bookings" className="wt-text-link">View my bookings <ArrowRight size={13}/></Link>
-        </form>:<div className="wt-market-notice info">All passenger seats are currently confirmed. Check again later for availability.</div>}
+        </form>:<div className="wt-market-notice info">This journey is no longer accepting booking requests.</div>}
         <p className="wt-market-footnote">The passenger total is the driver's published amount plus the separately disclosed 30% platform fee. It is charged per seat, so the amount does not change when additional passengers book. Payments and driver payouts remain disabled outside Test Mode.</p>
       </aside>
     </div>
