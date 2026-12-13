@@ -144,7 +144,7 @@ class BookingCancellationSettlement(models.Model):
     retained_amount = models.DecimalField(max_digits=11, decimal_places=2)
     retained_allocation_status = models.CharField(max_length=24, default="pending_policy")
     provider_refund_id = models.CharField(max_length=100, blank=True)
-    refund_status = models.CharField(max_length=20, default="calculated")
+    refund_status = models.CharField(max_length=40, default="calculated")
     reason = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
