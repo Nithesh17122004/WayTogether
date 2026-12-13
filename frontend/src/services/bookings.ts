@@ -42,7 +42,8 @@ export type BookingRecord = {
   driver_completed?: boolean;
   booking_payment_status?: "created" | "captured" | "failed" | null;
   test_payment_status?: "created" | "succeeded" | "failed" | null;
-  test_workflow_enabled?: boolean;\n  route_segment?: {pickup_name:string;dropoff_name:string;distance_km:string;driver_amount_per_passenger:string;platform_fee_per_passenger:string;passenger_total_per_passenger:string;nearby_points_approved:boolean}|null;
+  test_workflow_enabled?: boolean;
+  route_segment?: {pickup_name:string;dropoff_name:string;distance_km:string;driver_amount_per_passenger:string;platform_fee_per_passenger:string;passenger_total_per_passenger:string;nearby_points_approved:boolean}|null;
 };
 
 export async function createBooking(payload: {
