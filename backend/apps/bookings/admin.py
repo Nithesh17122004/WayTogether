@@ -26,3 +26,38 @@ class BookingAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+from .models import BookingCancellationSettlement, BookingDispute, BookingRating, BookingRouteSegment
+
+
+@admin.register(BookingRouteSegment)
+class BookingRouteSegmentAdmin(admin.ModelAdmin):
+    list_display = ("booking", "pickup_name", "dropoff_name", "segment_distance_km", "nearby_points_approved")
+    list_filter = ("pickup_source", "dropoff_source", "nearby_points_approved")
+    search_fields = ("booking__passenger__email", "pickup_name", "dropoff_name")
+    readonly_fields = [field.name for field in BookingRouteSegment._meta.fields]
+
+
+@admin.register(BookingRating)
+class BookingRatingAdmin(admin.ModelAdmin):
+    list_display = ("booking", "reviewer", "reviewee", "stars", "created_at")
+    list_filter = ("stars", "created_at")
+    search_fields = ("reviewer__email", "reviewee__email", "comment")
+    readonly_fields = [field.name for field in BookingRating._meta.fields]
+
+
+@admin.register(BookingDispute)
+class BookingDisputeAdmin(admin.ModelAdmin):
+    list_display = ("id", "booking", "opened_by", "category", "status", "created_at")
+    list_filter = ("status", "category", "created_at")
+    search_fields = ("opened_by__email", "booking__passenger__email", "description")
+    readonly_fields = ("booking", "opened_by", "category", "description", "created_at")
+
+
+@admin.register(BookingCancellationSettlement)
+class BookingCancellationSettlementAdmin(admin.ModelAdmin):
+    list_display = ("booking", "amount_paid", "refund_amount", "retained_amount", "refund_status", "created_at")
+    list_filter = ("refund_status", "retained_allocation_status", "created_at")
+    search_fields = ("booking__passenger__email", "provider_refund_id")
+    readonly_fields = [field.name for field in BookingCancellationSettlement._meta.fields]
