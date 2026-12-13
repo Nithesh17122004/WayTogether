@@ -54,6 +54,14 @@ class BookingDisputeAdmin(admin.ModelAdmin):
     search_fields = ("opened_by__email", "booking__passenger__email", "description")
     readonly_fields = ("booking", "opened_by", "category", "description", "created_at")
 
+    def save_model(self, request, obj, form, change):
+        if obj.status == BookingDispute.Status.RESOLVED:
+            from django.utils import timezone
+            obj.resolved_by = request.user
+            if not obj.resolved_at:
+                obj.resolved_at = timezone.now()
+        super().save_model(request, obj, form, change)
+
 
 @admin.register(BookingCancellationSettlement)
 class BookingCancellationSettlementAdmin(admin.ModelAdmin):
