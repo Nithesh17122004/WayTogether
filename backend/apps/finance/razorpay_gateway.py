@@ -3,6 +3,7 @@ import hmac
 import secrets
 from decimal import Decimal
 
+from django.db import transaction
 import requests
 from django.conf import settings
 from django.utils import timezone
@@ -89,9 +90,15 @@ def capture_payment(payment_id, amount_paise, currency):
     )
 
 
+@transaction.atomic
 def verify_and_capture_payment(*, local_payment, gateway_payment_id, signature):
+    # Serialize verification attempts for this local order. This prevents two
+    # concurrent callbacks from both capturing/updating the same contribution.
+    local_payment = type(local_payment).objects.select_for_update().get(pk=local_payment.pk)
     if local_payment.status == "captured":
-        return local_payment
+        if local_payment.payment_id == gateway_payment_id:
+            return local_payment
+        raise RazorpayGatewayError("This order was already captured with a different payment reference.")
     if not verify_checkout_signature(
         order_id=local_payment.order_id, payment_id=gateway_payment_id, signature=signature
     ):
@@ -143,9 +150,15 @@ def create_booking_order(*, booking, amount):
     return order
 
 
+@transaction.atomic
 def verify_and_capture_booking_payment(*, local_payment, gateway_payment_id, signature):
+    # Serialize verification attempts for this local order. This prevents two
+    # concurrent callbacks from both capturing/updating the same booking.
+    local_payment = type(local_payment).objects.select_for_update().get(pk=local_payment.pk)
     if local_payment.status == "captured":
-        return local_payment
+        if local_payment.payment_id == gateway_payment_id:
+            return local_payment
+        raise RazorpayGatewayError("This order was already captured with a different payment reference.")
     if not verify_checkout_signature(order_id=local_payment.order_id, payment_id=gateway_payment_id, signature=signature):
         raise RazorpayGatewayError("Razorpay payment signature verification failed.")
     gateway_payment = fetch_payment(gateway_payment_id)
