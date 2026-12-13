@@ -198,7 +198,7 @@ class JourneyListCreateView(APIView):
             match = _best_matching_segment(
                 journey, origin_lat, origin_lon, destination_lat, destination_lon, radius
             )
-            if not match or len(journey.route_geometry or []) < 2:
+            if not match:
                 continue
             (
                 journey._route_match_score,
@@ -209,16 +209,22 @@ class JourneyListCreateView(APIView):
                 matched_pickup_stop_index,
                 matched_dropoff_stop_index,
             ) = match
-            route_stops = list(journey.stops.all())
-            route_points = [
-                (journey.origin_latitude, journey.origin_longitude),
-                *[(stop.latitude, stop.longitude) for stop in route_stops],
-                (journey.destination_latitude, journey.destination_longitude),
-            ]
-            pickup_lat, pickup_lon = route_points[matched_pickup_stop_index]
-            drop_lat, drop_lon = route_points[matched_dropoff_stop_index]
-            pickup_vertex = _nearest_route_vertex_index(journey, pickup_lat, pickup_lon)
-            dropoff_vertex = _nearest_route_vertex_index(journey, drop_lat, drop_lon)
+            if len(journey.route_geometry or []) >= 2:
+                route_stops = list(journey.stops.all())
+                route_points = [
+                    (journey.origin_latitude, journey.origin_longitude),
+                    *[(stop.latitude, stop.longitude) for stop in route_stops],
+                    (journey.destination_latitude, journey.destination_longitude),
+                ]
+                pickup_lat, pickup_lon = route_points[matched_pickup_stop_index]
+                drop_lat, drop_lon = route_points[matched_dropoff_stop_index]
+                pickup_vertex = _nearest_route_vertex_index(journey, pickup_lat, pickup_lon)
+                dropoff_vertex = _nearest_route_vertex_index(journey, drop_lat, drop_lon)
+            else:
+                # Legacy routes without encoded geometry still use ordered stop
+                # indexes for conservative whole-route capacity matching.
+                pickup_vertex = matched_pickup_stop_index
+                dropoff_vertex = matched_dropoff_stop_index
             if pickup_vertex is None or dropoff_vertex is None or pickup_vertex >= dropoff_vertex:
                 continue
             occupied = 0
