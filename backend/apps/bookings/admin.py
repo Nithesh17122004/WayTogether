@@ -70,8 +70,8 @@ class BookingCancellationSettlementAdmin(admin.ModelAdmin):
     search_fields = ("booking__passenger__email", "provider_refund_id")
     readonly_fields = (
         "booking", "cancelled_by", "amount_paid", "refund_percent",
-        "refund_amount", "retained_amount", "provider_refund_id",
-        "refund_status", "reason", "created_at",
+        "refund_amount", "retained_amount",
+        "reason", "created_at",
     )
 
     def save_model(self, request, obj, form, change):
