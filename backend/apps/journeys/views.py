@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Avg, Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status
@@ -93,6 +93,10 @@ def _published_queryset():
             vehicle__verification_status=Vehicle.VerificationStatus.APPROVED,
         )
         .select_related("driver", "vehicle", "driver__driver_profile")
+        .annotate(
+            _driver_rating_average=Avg("driver__received_booking_ratings__stars"),
+            _driver_rating_count=Count("driver__received_booking_ratings", distinct=True),
+        )
         .prefetch_related(
             "stops",
             Prefetch("bookings", queryset=Booking.objects.filter(status=Booking.Status.CONFIRMED).select_related("route_segment"), to_attr="_confirmed_bookings"),
