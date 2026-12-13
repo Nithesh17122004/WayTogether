@@ -29,6 +29,18 @@ const indiaDateTime = () => {
   };
 };
 const todayLocal = () => indiaDateTime().date;
+const defaultDeparture = () => {
+  const now = indiaDateTime();
+  const [hours, minutes] = now.time.split(":").map(Number);
+  const roundedMinutes = Math.ceil((hours * 60 + minutes + 60) / 15) * 15;
+  const dateValue = new Date(now.date + "T00:00:00Z");
+  dateValue.setUTCDate(dateValue.getUTCDate() + Math.floor(roundedMinutes / 1440));
+  const minuteOfDay = roundedMinutes % 1440;
+  return {
+    date: dateValue.toISOString().slice(0, 10),
+    time: String(Math.floor(minuteOfDay / 60)).padStart(2, "0") + ":" + String(minuteOfDay % 60).padStart(2, "0"),
+  };
+};
 const money = (value: string | number) => new Intl.NumberFormat("en-IN", {
   style:"currency",currency:"INR",maximumFractionDigits:0,
 }).format(Number(value || 0));
@@ -176,8 +188,8 @@ export function JourneyPublishContent() {
   const [origin,setOrigin] = useState<LocationChoice|null>(null);
   const [destination,setDestination] = useState<LocationChoice|null>(null);
   const [stops,setStops] = useState<LocationChoice[]>([]);
-  const [date,setDate] = useState(todayLocal());
-  const [time,setTime] = useState("08:00");
+  const [date,setDate] = useState(()=>defaultDeparture().date);
+  const [time,setTime] = useState(()=>defaultDeparture().time);
   const [seats,setSeats] = useState("1");
   const [driverAmountPerPassenger,setDriverAmountPerPassenger] = useState("");
   const [expenseNote,setExpenseNote] = useState("");
