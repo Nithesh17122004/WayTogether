@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import LocationPicker from "../components/LocationPicker";
 import JourneyMap from "../components/JourneyMap";
-import { createBooking } from "../services/bookings";
+import { createBooking, saveBookingRouteSegment } from "../services/bookings";
 import { hasAuthSession } from "../services/api";
 import {
   cancelJourney, createJourneyDraft, getJourney, getMyJourneys, getMyVehicles, getSavedJourneys, saveJourney, removeSavedJourney,
@@ -338,7 +338,7 @@ export function JourneyDetailContent() {
   const [bookingNotice,setBookingNotice]=useState("");
   const [bookingBusy,setBookingBusy]=useState(false);
   const [seatsRequested,setSeatsRequested]=useState("1");
-  const [requestMessage,setRequestMessage]=useState("");
+  const [requestMessage,setRequestMessage]=useState("");\n  const [pickupChoice,setPickupChoice]=useState<LocationChoice|null>(null);\n  const [dropoffChoice,setDropoffChoice]=useState<LocationChoice|null>(null);
   const [isSaved,setIsSaved]=useState(false);
   const [saveBusy,setSaveBusy]=useState(false);
   const [saveNotice,setSaveNotice]=useState("");
@@ -377,12 +377,17 @@ export function JourneyDetailContent() {
     if(journey.available_seats<=0){setBookingError("This journey has no remaining seats.");return;}
     setBookingBusy(true);setBookingError("");setBookingNotice("");
     try{
+      if(!pickupChoice||!dropoffChoice){setBookingError("Select both pickup and drop-off locations.");return;}
       const result=await createBooking({
         journey:journey.id,
         seats_requested:Number(seatsRequested),
         request_message:requestMessage.trim(),
       });
-      setBookingNotice(result.detail);
+      await saveBookingRouteSegment(result.booking.id,
+        {name:pickupChoice.display_name,latitude:pickupChoice.latitude,longitude:pickupChoice.longitude},
+        {name:dropoffChoice.display_name,latitude:dropoffChoice.latitude,longitude:dropoffChoice.longitude},
+      );
+      setBookingNotice(result.detail+" Your requested route segment and fare have been saved. Nearby points may require driver approval.");
       setRequestMessage("");
       loadJourney();
     }catch(err){
@@ -434,6 +439,8 @@ export function JourneyDetailContent() {
         {bookingNotice&&<PageNotice kind="success">{bookingNotice}</PageNotice>}
         {journey.available_seats>0?<form className="wt-booking-request-form" onSubmit={submitBooking}>
           <h3>Request a seat</h3>
+          <label className="wt-field"><span>Pickup point</span><LocationPicker label="Pickup point" placeholder="Search pickup near the route" value={pickupChoice} onChange={setPickupChoice}/></label>
+          <label className="wt-field"><span>Drop-off point</span><LocationPicker label="Drop-off point" placeholder="Search drop-off near the route" value={dropoffChoice} onChange={setDropoffChoice}/></label>
           <label className="wt-field"><span>Number of seats</span><select value={seatsRequested} onChange={e=>setSeatsRequested(e.target.value)}>{Array.from({length:journey.available_seats},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?"seat":"seats"}</option>)}</select></label>
           <div className="wt-price-summary">
             <div><span>Driver amount · {selectedSeatCount} seat(s)</span><b>{money(driverAmountForSeats)}</b></div>
