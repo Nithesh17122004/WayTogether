@@ -114,7 +114,7 @@ class PassengerBookingCreateView(APIView):
                 # Backward-compatible default: clients that do not yet send a
                 # custom segment request the complete published route.
                 whole_distance = journey.route_distance_km or Decimal("0.01")
-                whole_dropoff_index = max(1, len(journey.route_geometry or []) - 1)
+                whole_dropoff_index = max(1, len(journey.route_geometry) - 1) if journey.route_geometry else 32767
                 whole_fee = journey.platform_fee_per_passenger
                 BookingRouteSegment.objects.create(
                     booking=booking,
