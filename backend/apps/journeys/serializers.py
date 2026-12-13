@@ -84,10 +84,10 @@ class JourneySerializer(serializers.ModelSerializer):
         return "30.00"
 
     def get_suggested_driver_amount_per_passenger(self, obj):
-        """Return a non-binding whole-route fare suggestion at ₹4 per km."""
+        """Return a non-binding whole-route fare suggestion at ₹2.50 per km."""
         if obj.route_distance_km is None:
             return None
-        return (obj.route_distance_km * Decimal("4.00")).quantize(
+        return (obj.route_distance_km * Decimal("2.50")).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
 

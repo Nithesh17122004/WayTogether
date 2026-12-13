@@ -215,7 +215,7 @@ export function JourneyPublishContent() {
   const driverAmountPaise = Math.round(driverAmount * 100);
   const platformFee = Math.floor((driverAmountPaise * 30 + 50) / 100) / 100;
   const passengerTotal = driverAmount + platformFee;
-  const suggestedDriverAmount = route ? route.distance_km * 4 : null;
+  const suggestedDriverAmount = route ? route.distance_km * 2.5 : null;
   const availableSeats = chosenVehicle?.passenger_seats ?? 0;
 
   const buildRoute = async () => {
@@ -321,8 +321,8 @@ export function JourneyPublishContent() {
         <section className="wt-panel wt-publish-section">
           <div className="wt-publish-section-title"><span>03</span><div><h2>Passenger pricing</h2><p>Set the amount you receive for each confirmed passenger seat. WayTogether adds its 30% platform fee separately.</p></div></div>
           <label className="wt-field"><span>Driver amount per passenger (₹)</span><input type="number" min="1" step="0.01" value={driverAmountPerPassenger} onChange={e=>setDriverAmountPerPassenger(e.target.value)} placeholder="350.00" required/><small className="wt-field-hint">This is the amount allocated to the driver for one passenger seat, before the platform fee. You choose the amount; the suggestion is optional.</small></label>
-          {!route&&<div className="wt-market-notice info"><b>Calculate your optional fare suggestion</b><p>First calculate the road distance. WayTogether will estimate a reference amount at ₹4/km; you remain free to enter any reasonable amount.</p><button type="button" className="wt-link-button" onClick={()=>void buildRoute()} disabled={busy||!origin||!destination}>{busy?"Calculating road distance…":"Calculate suggested fare from road distance"}</button></div>}
-          {suggestedDriverAmount!==null&&<div className="wt-market-notice info"><b>Suggested amount: {money(suggestedDriverAmount)} per passenger</b><p>Based on the estimated full-route road distance of {route?.distance_km} km at ₹4/km. This is only a reference, not a fixed or required fare.</p><button type="button" className="wt-link-button" onClick={()=>setDriverAmountPerPassenger(suggestedDriverAmount.toFixed(2))}>Use suggested amount</button></div>}
+          {!route&&<div className="wt-market-notice info"><b>Calculate your optional fare suggestion</b><p>First calculate the road distance. WayTogether will estimate a reference amount at ₹2.50/km; you remain free to enter any reasonable amount.</p><button type="button" className="wt-link-button" onClick={()=>void buildRoute()} disabled={busy||!origin||!destination}>{busy?"Calculating road distance…":"Calculate suggested fare from road distance"}</button></div>}
+          {suggestedDriverAmount!==null&&<div className="wt-market-notice info"><b>Suggested amount: {money(suggestedDriverAmount)} per passenger</b><p>Based on the estimated full-route road distance of {route?.distance_km} km at ₹2.50/km. This is only a reference, not a fixed or required fare.</p><button type="button" className="wt-link-button" onClick={()=>setDriverAmountPerPassenger(suggestedDriverAmount.toFixed(2))}>Use suggested amount</button></div>}
           <label className="wt-field"><span>Pricing note (optional)</span><input value={expenseNote} onChange={e=>setExpenseNote(e.target.value)} maxLength={500} placeholder="Add a short note about this journey's cost"/></label>
           <div className="wt-expense-estimate wt-price-breakdown">
             <div><small>Driver receives per passenger</small><b>{money(driverAmount)}</b></div>
