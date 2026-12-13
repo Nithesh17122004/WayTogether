@@ -60,4 +60,18 @@ class BookingCancellationSettlementAdmin(admin.ModelAdmin):
     list_display = ("booking", "amount_paid", "refund_amount", "retained_amount", "refund_status", "created_at")
     list_filter = ("refund_status", "retained_allocation_status", "created_at")
     search_fields = ("booking__passenger__email", "provider_refund_id")
-    readonly_fields = [field.name for field in BookingCancellationSettlement._meta.fields]
+    readonly_fields = (
+        "booking", "cancelled_by", "amount_paid", "refund_percent",
+        "refund_amount", "retained_amount", "provider_refund_id",
+        "refund_status", "reason", "created_at",
+    )
+
+    def save_model(self, request, obj, form, change):
+        if obj.driver_retained_amount is not None and obj.platform_retained_amount is not None:
+            if obj.driver_retained_amount + obj.platform_retained_amount != obj.retained_amount:
+                from django.core.exceptions import ValidationError
+                raise ValidationError("Driver and platform allocations must add up to the retained amount.")
+            obj.retained_allocation_status = "allocated"
+        else:
+            obj.retained_allocation_status = "pending_policy"
+        super().save_model(request, obj, form, change)
