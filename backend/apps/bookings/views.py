@@ -111,6 +111,27 @@ class PassengerBookingCreateView(APIView):
                     seats_requested=seats_requested,
                     request_message=request_message,
                 )
+                # Backward-compatible default: clients that do not yet send a
+                # custom segment request the complete published route.
+                whole_distance = journey.route_distance_km or Decimal("0.01")
+                whole_dropoff_index = max(1, len(journey.route_geometry or []) - 1)
+                whole_fee = journey.platform_fee_per_passenger
+                BookingRouteSegment.objects.create(
+                    booking=booking,
+                    pickup_stop_index=0,
+                    dropoff_stop_index=whole_dropoff_index,
+                    pickup_name=journey.origin_name,
+                    dropoff_name=journey.destination_name,
+                    pickup_latitude=journey.origin_latitude,
+                    pickup_longitude=journey.origin_longitude,
+                    dropoff_latitude=journey.destination_latitude,
+                    dropoff_longitude=journey.destination_longitude,
+                    segment_distance_km=whole_distance,
+                    driver_amount_per_passenger=journey.driver_amount_per_passenger,
+                    platform_fee_per_passenger=whole_fee,
+                    passenger_total_per_passenger=journey.passenger_total_per_passenger,
+                    nearby_points_approved=True,
+                )
                 refresh_contribution_estimates(journey)
                 from apps.trust.services import notify
                 notify(
