@@ -27,11 +27,12 @@ def refresh_contribution_estimates(journey):
         journey=journey,
         status__in=(Booking.Status.PENDING, Booking.Status.CONFIRMED),
     ).order_by("requested_at", "id")
-    per_person = journey.passenger_total_per_passenger.quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
-
     for booking in active_bookings:
+        try:
+            per_person = booking.route_segment.passenger_total_per_passenger
+        except Exception:
+            per_person = journey.passenger_total_per_passenger
+        per_person = per_person.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         booking.estimated_contribution_per_passenger = per_person
         booking.estimated_contribution_total = (
             per_person * booking.seats_requested
