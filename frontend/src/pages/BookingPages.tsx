@@ -37,7 +37,8 @@ export function PassengerBookingsContent() {
   const [loading,setLoading]=useState(true);
   const [busyId,setBusyId]=useState<number|null>(null);
   const [error,setError]=useState("");
-  const [notice,setNotice]=useState("");\n  const [ratingStars,setRatingStars]=useState("5");
+  const [notice,setNotice]=useState("");
+  const [ratingStars,setRatingStars]=useState("5");
   const load=()=>{
     setLoading(true);setError("");
     getMyBookings().then(setBookings)
@@ -75,14 +76,6 @@ export function PassengerBookingsContent() {
         onDismiss:()=>{setNotice("Checkout closed. No payment was confirmed; you can retry.");setBusyId(null);load();},
       });
     }catch(err){setError(err instanceof Error?err.message:"Razorpay checkout could not be started.");setBusyId(null);}
-  };
-  const submitRating=async(booking:BookingRecord)=>{
-    setBusyId(booking.id);setError("");setNotice("");
-    try{
-      const result=await rateBooking(booking.id,Number(ratingStars));
-      setNotice(result.detail);
-    }catch(err){setError(err instanceof Error?err.message:"Rating could not be submitted.");}
-    finally{setBusyId(null);}
   };
   const confirmRide=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
@@ -148,6 +141,7 @@ export function DriverBookingRequestsContent() {
   const [busyId,setBusyId]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const [ratingStars,setRatingStars]=useState("5");
   const [payouts,setPayouts]=useState<Array<{booking_id:number;driver_amount:string;platform_fee:string;status:string;note:string}>>([]);
   const load=()=>{
     setLoading(true);setError("");
@@ -156,6 +150,14 @@ export function DriverBookingRequestsContent() {
       .finally(()=>setLoading(false));
   };
   useEffect(()=>{load();},[filter]);
+  const submitRating=async(booking:BookingRecord)=>{
+    setBusyId(booking.id);setError("");setNotice("");
+    try{
+      const result=await rateBooking(booking.id,Number(ratingStars));
+      setNotice(result.detail);
+    }catch(err){setError(err instanceof Error?err.message:"Rating could not be submitted.");}
+    finally{setBusyId(null);}
+  };
   const confirmRide=async(booking:BookingRecord)=>{
     setBusyId(booking.id);setError("");setNotice("");
     try{
