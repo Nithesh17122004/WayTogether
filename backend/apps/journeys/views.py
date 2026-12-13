@@ -357,6 +357,15 @@ class JourneyCancelView(APIView):
                 )
                 .select_related("passenger")
             )
+            from apps.bookings.cancellation import record_booking_cancellation_settlement
+            refund_records = 0
+            for booking in affected_bookings:
+                if booking.status == Booking.Status.CONFIRMED:
+                    if record_booking_cancellation_settlement(
+                        booking, request.user, reason="Driver cancelled the journey"
+                    ):
+                        refund_records += 1
+
             Booking.objects.filter(
                 pk__in=[item.pk for item in affected_bookings],
             ).update(
@@ -379,7 +388,7 @@ class JourneyCancelView(APIView):
             journey.save(update_fields=["status", "updated_at"])
 
         return Response({
-            "detail": "Journey cancelled. All pending requests and confirmed bookings have been cancelled.",
+            "detail": f"Journey cancelled. All pending requests and confirmed bookings have been cancelled. Refund calculations recorded for {refund_records} paid booking(s); live provider refunds may still require support processing.",
             "status": journey.status,
         })
 
