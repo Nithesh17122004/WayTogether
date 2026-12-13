@@ -141,7 +141,7 @@ export function PassengerBookingsContent() {
         {booking.status==="pending"&&<p className="wt-booking-footnote">Waiting for the driver to approve or decline. These seats are not reserved yet. The shown price is the published estimate.</p>}
         <div className="wt-booking-actions"><Link to={"/journeys/"+booking.journey_id} className="wt-text-link">View journey details</Link>{(booking.status==="pending"||booking.status==="confirmed")&&<button type="button" className="wt-btn wt-btn-outline" disabled={busyId===booking.id} onClick={()=>cancel(booking)}><XCircle size={14}/> Cancel booking</button>}{booking.contact_details_released&&<span className="wt-booking-footnote">Paid booking cancellations follow the published refund tiers. Live-provider refunds may require support processing.</span>}</div>
       </article>)}</div>}
-    <p className="wt-market-footnote">Passenger totals include the driver's published per-seat amount plus the separately disclosed 30% platform commission. WayTogether absorbs Razorpay processing charges; no extra payment fee is added to passenger checkout and driver payouts are not reduced. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
+    <p className="wt-market-footnote">Cancellation refunds: more than 24 hours before departure — 100%; 6–24 hours — 90%; under 6 hours — 50%; driver cancellation — 100%. Any retained amount remains unallocated until the driver/platform split policy is approved. Live-provider refunds may require support processing. Razorpay is currently restricted to Test Mode; test payments do not charge real money.</p>
   </div>;
 }
 
