@@ -442,7 +442,7 @@ export function JourneyDetailContent() {
         <div className="wt-live-driver-profile"><DriverAvatar journey={journey}/><span><b>{journey.driver_name}</b><small><BadgeCheck size={12}/> Verified driver · {journey.vehicle_details.vehicle_type} · {journey.vehicle_details.passenger_seats} seats</small></span></div>
         {bookingError&&<PageNotice kind="error">{bookingError}</PageNotice>}
         {bookingNotice&&<PageNotice kind="success">{bookingNotice}</PageNotice>}
-        {journey.available_seats>0?<form className="wt-booking-request-form" onSubmit={submitBooking}>
+        {journey.status==="published"?<form className="wt-booking-request-form" onSubmit={submitBooking}>
           <h3>Request a seat</h3>
           <LocationPicker label="Pickup point" placeholder="Search pickup near the route" value={pickupChoice} onChange={setPickupChoice}/>
           <LocationPicker label="Drop-off point" placeholder="Search drop-off near the route" value={dropoffChoice} onChange={setDropoffChoice}/>
