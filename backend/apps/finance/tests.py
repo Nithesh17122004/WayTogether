@@ -378,6 +378,41 @@ class FinanceApiTests(APITestCase):
         )
 
 
+    def test_captured_booking_payment_verification_only_accepts_same_payment_reference(self):
+        from apps.finance.razorpay_gateway import (
+            RazorpayGatewayError,
+            verify_and_capture_booking_payment,
+        )
+
+        booking = self.create_booking(self.passenger_one)
+        payment = BookingRazorpayPayment.objects.create(
+            booking=booking,
+            order_id="order_idempotency_test",
+            payment_id="pay_original_reference",
+            amount=Decimal("130.00"),
+            currency="INR",
+            status=BookingRazorpayPayment.Status.CAPTURED,
+            completed_at=timezone.now(),
+        )
+
+        # A duplicate callback for the already captured payment is safely idempotent.
+        result = verify_and_capture_booking_payment(
+            local_payment=payment,
+            gateway_payment_id="pay_original_reference",
+            signature="duplicate-callback",
+        )
+        self.assertEqual(result.pk, payment.pk)
+        self.assertEqual(result.payment_id, "pay_original_reference")
+
+        # A different payment reference must never be treated as a successful retry.
+        with self.assertRaises(RazorpayGatewayError):
+            verify_and_capture_booking_payment(
+                local_payment=payment,
+                gateway_payment_id="pay_unrelated_reference",
+                signature="invalid-callback",
+            )
+
+
 
 class PlatformAbsorbedFeePolicyTests(APITestCase):
     def test_platform_cost_is_accounted_for_separately_from_driver_payout(self):
