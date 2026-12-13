@@ -16,7 +16,7 @@ from apps.drivers.services import recompute_driver_status, recompute_vehicle_sta
 from apps.journeys.models import Journey
 from apps.trust.models import Notification
 from apps.trust.services import notify_booking_participants
-from .models import Booking
+from .models import Booking, BookingRouteSegment
 from .permissions import IsVerifiedDriver, IsVerifiedPassenger
 from .serializers import BookingRequestSerializer, BookingSerializer
 from .services import refresh_contribution_estimates
@@ -102,17 +102,6 @@ class PassengerBookingCreateView(APIView):
                 if active:
                     return Response(
                         {"detail": "You already have an active request or confirmed booking for this journey."},
-                        status=status.HTTP_409_CONFLICT,
-                    )
-
-                confirmed = Booking.objects.filter(
-                    journey=journey,
-                    status=Booking.Status.CONFIRMED,
-                ).aggregate(total=Sum("seats_requested"))["total"] or 0
-                available = max(0, journey.seats_offered - confirmed)
-                if seats_requested > available:
-                    return Response(
-                        {"detail": f"Only {available} seat(s) are currently available."},
                         status=status.HTTP_409_CONFLICT,
                     )
 
@@ -233,14 +222,38 @@ class BookingApproveView(APIView):
                         status=status.HTTP_403_FORBIDDEN,
                     )
 
-                confirmed = Booking.objects.filter(
-                    journey=journey,
-                    status=Booking.Status.CONFIRMED,
-                ).aggregate(total=Sum("seats_requested"))["total"] or 0
-                available = max(0, journey.seats_offered - confirmed)
+                try:
+                    requested_segment = booking.route_segment
+                except BookingRouteSegment.DoesNotExist:
+                    return Response(
+                        {"detail": "The passenger must select pickup and drop-off points before approval."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if not requested_segment.nearby_points_approved:
+                    return Response(
+                        {"detail": "Approve the requested nearby pickup/drop-off points before confirming this booking."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+
+                confirmed_bookings = Booking.objects.filter(
+                    journey=journey, status=Booking.Status.CONFIRMED
+                ).select_related("route_segment")
+                occupied = 0
+                for existing in confirmed_bookings:
+                    try:
+                        existing_segment = existing.route_segment
+                    except BookingRouteSegment.DoesNotExist:
+                        # Legacy whole-route bookings conservatively occupy every segment.
+                        occupied += existing.seats_requested
+                        continue
+                    if max(existing_segment.pickup_stop_index, requested_segment.pickup_stop_index) < min(
+                        existing_segment.dropoff_stop_index, requested_segment.dropoff_stop_index
+                    ):
+                        occupied += existing.seats_requested
+                available = max(0, journey.seats_offered - occupied)
                 if booking.seats_requested > available:
                     return Response(
-                        {"detail": f"Not enough seats remain. Only {available} seat(s) are available."},
+                        {"detail": f"Not enough seats on this route segment. Only {available} seat(s) are available."},
                         status=status.HTTP_409_CONFLICT,
                     )
 
