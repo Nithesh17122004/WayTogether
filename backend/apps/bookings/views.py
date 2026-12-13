@@ -261,9 +261,8 @@ class BookingApproveView(APIView):
                 ).select_related("route_segment")
                 occupied = 0
                 for existing in confirmed_bookings:
-                    try:
-                        existing_segment = existing.route_segment
-                    except BookingRouteSegment.DoesNotExist:
+                    existing_segment = getattr(existing, "route_segment", None)
+                    if existing_segment is None:
                         # Legacy whole-route bookings conservatively occupy every segment.
                         occupied += existing.seats_requested
                         continue
