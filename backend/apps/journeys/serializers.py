@@ -126,12 +126,16 @@ class JourneySerializer(serializers.ModelSerializer):
         return getattr(obj, "_matched_destination_name", None)
 
     def get_confirmed_seats(self, obj):
+        if hasattr(obj, "_confirmed_seats"):
+            return obj._confirmed_seats
         if hasattr(obj, "_confirmed_bookings"):
             return sum(item.seats_requested for item in obj._confirmed_bookings)
         from apps.bookings.services import confirmed_seat_count
         return confirmed_seat_count(obj)
 
     def get_available_seats(self, obj):
+        if hasattr(obj, "_available_seats_for_match"):
+            return obj._available_seats_for_match
         return max(0, obj.seats_offered - self.get_confirmed_seats(obj))
 
     def validate(self, attrs):
