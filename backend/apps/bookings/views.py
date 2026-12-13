@@ -396,6 +396,8 @@ class BookingCancelView(APIView):
                 "refund_percent": str(settlement.refund_percent),
                 "refund_amount": str(settlement.refund_amount),
                 "retained_amount": str(settlement.retained_amount),
+                "driver_retained_amount": str(settlement.driver_retained_amount) if settlement.driver_retained_amount is not None else None,
+                "platform_retained_amount": str(settlement.platform_retained_amount) if settlement.platform_retained_amount is not None else None,
                 "retained_allocation_status": settlement.retained_allocation_status,
                 "refund_status": settlement.refund_status,
             }
