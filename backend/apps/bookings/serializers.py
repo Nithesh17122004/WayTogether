@@ -83,18 +83,18 @@ class BookingSerializer(serializers.ModelSerializer):
         return getattr(segment, field)
 
     def get_driver_amount_per_passenger(self, obj):
-        return self._segment_or_journey(obj, "driver_amount_per_passenger")
+        return format(self._segment_or_journey(obj, "driver_amount_per_passenger"), ".2f")
 
     def get_platform_fee_per_passenger(self, obj):
-        return self._segment_or_journey(obj, "platform_fee_per_passenger")
+        return format(self._segment_or_journey(obj, "platform_fee_per_passenger"), ".2f")
 
     def get_passenger_total_per_passenger(self, obj):
-        return self._segment_or_journey(obj, "passenger_total_per_passenger")
+        return format(self._segment_or_journey(obj, "passenger_total_per_passenger"), ".2f")
     def get_driver_amount_total(self, obj):
-        return self._segment_or_journey(obj, "driver_amount_per_passenger") * obj.seats_requested
+        return format(self._segment_or_journey(obj, "driver_amount_per_passenger") * obj.seats_requested, ".2f")
 
     def get_platform_fee_total(self, obj):
-        return self._segment_or_journey(obj, "platform_fee_per_passenger") * obj.seats_requested
+        return format(self._segment_or_journey(obj, "platform_fee_per_passenger") * obj.seats_requested, ".2f")
 
     def _contact_details_are_released(self, obj):
         if obj.status != Booking.Status.CONFIRMED:
