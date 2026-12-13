@@ -27,9 +27,9 @@ class BookingSerializer(serializers.ModelSerializer):
     vehicle_registration_number = serializers.SerializerMethodField()
     driver_photo_url = serializers.SerializerMethodField()
     passenger_photo_url = serializers.SerializerMethodField()
-    driver_amount_per_passenger = serializers.DecimalField(source="journey.driver_amount_per_passenger", max_digits=9, decimal_places=2, read_only=True)
-    platform_fee_per_passenger = serializers.DecimalField(source="journey.platform_fee_per_passenger", max_digits=9, decimal_places=2, read_only=True)
-    passenger_total_per_passenger = serializers.DecimalField(source="journey.passenger_total_per_passenger", max_digits=9, decimal_places=2, read_only=True)
+    driver_amount_per_passenger = serializers.SerializerMethodField()
+    platform_fee_per_passenger = serializers.SerializerMethodField()
+    passenger_total_per_passenger = serializers.SerializerMethodField()
     driver_amount_total = serializers.SerializerMethodField()
     platform_fee_total = serializers.SerializerMethodField()
     contact_details_released = serializers.SerializerMethodField()
@@ -75,11 +75,26 @@ class BookingSerializer(serializers.ModelSerializer):
             "passenger_total_per_passenger": str(segment.passenger_total_per_passenger),
             "nearby_points_approved": segment.nearby_points_approved,
         }
+    def _segment_or_journey(self, obj, field):
+        try:
+            segment = obj.route_segment
+        except Exception:
+            return getattr(obj.journey, field)
+        return getattr(segment, field)
+
+    def get_driver_amount_per_passenger(self, obj):
+        return self._segment_or_journey(obj, "driver_amount_per_passenger")
+
+    def get_platform_fee_per_passenger(self, obj):
+        return self._segment_or_journey(obj, "platform_fee_per_passenger")
+
+    def get_passenger_total_per_passenger(self, obj):
+        return self._segment_or_journey(obj, "passenger_total_per_passenger")
     def get_driver_amount_total(self, obj):
-        return obj.journey.driver_amount_per_passenger * obj.seats_requested
+        return self._segment_or_journey(obj, "driver_amount_per_passenger") * obj.seats_requested
 
     def get_platform_fee_total(self, obj):
-        return obj.journey.platform_fee_per_passenger * obj.seats_requested
+        return self._segment_or_journey(obj, "platform_fee_per_passenger") * obj.seats_requested
 
     def _contact_details_are_released(self, obj):
         if obj.status != Booking.Status.CONFIRMED:
