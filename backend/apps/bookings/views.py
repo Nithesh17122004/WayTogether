@@ -338,19 +338,10 @@ class BookingCancelView(APIView):
             if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
                 return Response({"detail": "This booking is no longer active."}, status=409)
 
-            # A verified payment locks cancellation; refunds must be handled by support.
-            from apps.finance.models import BookingRazorpayPayment, BookingTestPayment
-            razorpay_paid = BookingRazorpayPayment.objects.filter(
-                booking=booking, status=BookingRazorpayPayment.Status.CAPTURED
-            ).exists()
-            sandbox_paid = booking.payments.filter(
-                status=BookingTestPayment.Status.SUCCEEDED
-            ).exists()
-            if razorpay_paid or sandbox_paid:
-                return Response(
-                    {"detail": "This booking has a verified payment and cannot be cancelled here. Please contact WayTogether support for assistance."},
-                    status=status.HTTP_409_CONFLICT,
-                )
+            from .cancellation import record_booking_cancellation_settlement
+            settlement = record_booking_cancellation_settlement(
+                booking, request.user, reason=str(request.data.get("reason", ""))[:500]
+            )
 
             if journey_has_departed(journey):
                 return Response({"detail": "Bookings cannot be cancelled after the journey has departed."}, status=409)
@@ -370,7 +361,15 @@ class BookingCancelView(APIView):
             if was_confirmed:
                 refresh_contribution_estimates(journey)
 
-        return Response({"detail": "Booking cancelled. Confirmed seats have been released.", "booking": _read_booking(booking, request)})
+        detail = "Booking cancelled. Confirmed seats have been released."
+        if settlement:
+            detail += f" Refund policy calculation: {settlement.refund_percent}% ({settlement.refund_amount} INR)."
+            if settlement.refund_status == "simulated_test_only":
+                detail += " This is a test-only ledger entry; no money was transferred."
+            else:
+                detail += " Provider refund processing is still required; no money was transferred by this action."
+            detail += " The retained amount remains unallocated pending the approved driver/platform split policy."
+        return Response({"detail": detail, "booking": _read_booking(booking, request)})
 
 
 class BookingDetailView(APIView):
