@@ -45,7 +45,7 @@ def _snap_to_route(point, points, cumulative):
 
 
 class PassengerBookingRouteSegmentView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsVerifiedPassenger]
 
     def post(self, request, pk):
         with transaction.atomic():
