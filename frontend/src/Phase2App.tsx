@@ -272,12 +272,78 @@ function AuthPage({ mode }: { mode: AuthMode }) {
       <label className="wt-field"><span>Email address</span><input value={email} onChange={e=>setEmail(e.target.value)} type="email" placeholder="you@example.com" autoComplete="email" required/></label>
       {isRegister && <><label className="wt-field"><span>Mobile number <small>(required)</small></span><input value={phone} onChange={e=>setPhone(e.target.value.replace(/[^0-9+]/g,""))} type="tel" inputMode="tel" placeholder="+919876543210" autoComplete="tel" maxLength={16} required/><small className="wt-field-hint">Required for all passengers and drivers. This registered number is shared with the other booking participant only after a confirmed booking has a successful, verified payment. No mobile OTP is currently used.</small></label><label className="wt-field"><span>Account type</span><select value={role} onChange={e=>setRole(e.target.value as "passenger"|"driver")}><option value="passenger">Passenger</option><option value="driver">Driver</option></select></label></>}
       <label className="wt-field"><span>Password</span><input value={password} onChange={e=>setPassword(e.target.value)} type="password" minLength={8} placeholder="At least 8 characters" autoComplete={isRegister ? "new-password" : "current-password"} required/></label>
+      {!isRegister && <div className="wt-auth-forgot"><Link to="/forgot-password">Forgot password?</Link></div>}
       {isRegister && <label className="wt-terms-check"><input type="checkbox" checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)} required/><span>I accept the WayTogether terms and privacy policy.</span></label>}
       {error && <p className="wt-auth-error" role="alert">{error}</p>}{notice && <p className="wt-inline-notice" role="status">{notice}</p>}
       <button className="wt-btn wt-btn-primary wt-full" type="submit" disabled={busy}>{busy ? "Please wait…" : isRegister ? "Create account" : "Sign in"} <ArrowRight size={16}/></button>
       <p className="wt-auth-switch">{isRegister ? "Already have an account?" : "New to WayTogether?"} <Link to={isRegister ? "/login" : "/register"}>{isRegister ? "Log in" : "Create an account"}</Link></p>
       <small className="wt-legal-small">{isRegister ? "You will be signed in immediately. Verify your Gmail OTP to unlock protected actions." : "You can sign in before email verification. Gmail OTP is still required before bookings and ride publishing."}</small>
     </form>}
+  </div></main></PublicLayout>;
+}
+
+function PasswordResetPage({ mode }: { mode: "request" | "confirm" }) {
+  const navigate = useNavigate();
+  const isConfirm = mode === "confirm";
+  const params = new URLSearchParams(window.location.search);
+  const uid = params.get("uid") || "";
+  const token = params.get("token") || "";
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [completed, setCompleted] = useState(false);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (isConfirm) {
+        if (!uid || !token) throw new Error("This password reset link is incomplete. Request a new link.");
+        if (password !== passwordConfirm) throw new Error("The passwords do not match.");
+        const result = await apiRequest<{ detail: string }>("/auth/password-reset/confirm/", {
+          method: "POST",
+          body: JSON.stringify({ uid, token, password, password_confirm: passwordConfirm }),
+        });
+        setNotice(result.detail);
+        setCompleted(true);
+      } else {
+        const result = await apiRequest<{ detail: string }>("/auth/password-reset/request/", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        });
+        setNotice(result.detail);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <PublicLayout><main className="wt-auth-page"><div className="wt-auth-shell">
+    <div className="wt-auth-brand"><Brand/><Eyebrow>ACCOUNT RECOVERY</Eyebrow><h1>{isConfirm ? "Choose a new password." : "Let's get you back on the road."}</h1><p>{isConfirm ? "Create a new password to secure your WayTogether account." : "Enter the email address linked to your account. We'll send a secure reset link if an active account exists."}</p><div className="wt-auth-benefit"><ShieldCheck/><span><b>Your account stays protected.</b><small>Reset links expire after one hour and can only be used once.</small></span></div></div>
+    <form className="wt-panel wt-auth-card" onSubmit={submit}>
+      <Eyebrow>{isConfirm ? "RESET PASSWORD" : "FORGOT PASSWORD"}</Eyebrow>
+      <h2>{isConfirm ? "Set a new password" : "Reset your password"}</h2>
+      {isConfirm ? <>
+        {!completed && <>
+          <label className="wt-field"><span>New password</span><input value={password} onChange={e=>setPassword(e.target.value)} type="password" minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required/></label>
+          <label className="wt-field"><span>Confirm new password</span><input value={passwordConfirm} onChange={e=>setPasswordConfirm(e.target.value)} type="password" minLength={8} autoComplete="new-password" placeholder="Enter the password again" required/></label>
+        </>}
+      </> : <label className="wt-field"><span>Email address</span><input value={email} onChange={e=>setEmail(e.target.value)} type="email" autoComplete="email" placeholder="you@example.com" required/></label>}
+      {error && <p className="wt-auth-error" role="alert">{error}</p>}
+      {notice && <p className="wt-inline-notice" role="status">{notice}</p>}
+      {completed
+        ? <button className="wt-btn wt-btn-primary wt-full" type="button" onClick={()=>navigate("/login",{replace:true})}>Back to sign in <ArrowRight size={16}/></button>
+        : <button className="wt-btn wt-btn-primary wt-full" type="submit" disabled={busy}>{busy ? "Please wait…" : isConfirm ? "Update password" : "Send reset link"} <ArrowRight size={16}/></button>}
+      <p className="wt-auth-switch"><Link to="/login">Back to sign in</Link></p>
+      {!isConfirm && <small className="wt-legal-small">For your security, this page gives the same confirmation whether or not the email is registered.</small>}
+    </form>
   </div></main></PublicLayout>;
 }
 
@@ -1068,7 +1134,7 @@ function NotFound() {
 export default function Phase2App() {
   return <BrowserRouter><Routes>
     <Route path="/" element={<HomePage/>}/><Route path="/search" element={<SearchPage/>}/><Route path="/journeys/:id" element={<JourneyDetailPage/>}/><Route path="/publish" element={<PublishPage/>}/>
-    <Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/register" element={<AuthPage mode="register"/>}/>
+    <Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/register" element={<AuthPage mode="register"/>}/><Route path="/forgot-password" element={<PasswordResetPage mode="request"/>}/><Route path="/reset-password" element={<PasswordResetPage mode="confirm"/>}/>
     <Route path="/dashboard/passenger" element={<PassengerDashboard/>}/><Route path="/dashboard/passenger/profile" element={<DashboardLayout role="Passenger"><ProfileContent role="Passenger"/></DashboardLayout>}/><Route path="/dashboard/passenger/verification" element={<PassengerVerificationPage/>}/><Route path="/dashboard/passenger/bookings" element={<DashboardLayout role="Passenger"><PassengerBookingsContent/></DashboardLayout>}/><Route path="/dashboard/passenger/saved-journeys" element={<DashboardLayout role="Passenger"><SavedJourneysContent/></DashboardLayout>}/><Route path="/dashboard/passenger/finance" element={<DashboardLayout role="Passenger"><PassengerFinanceContent/></DashboardLayout>}/><Route path="/dashboard/passenger/messages" element={<DashboardLayout role="Passenger"><MessagesContent role="Passenger"/></DashboardLayout>}/><Route path="/dashboard/passenger/notifications" element={<DashboardLayout role="Passenger"><NotificationCenterContent role="Passenger"/></DashboardLayout>}/><Route path="/dashboard/passenger/safety" element={<DashboardLayout role="Passenger"><SafetyCenterContent role="Passenger"/></DashboardLayout>}/><Route path="/dashboard/passenger/reviews" element={<DashboardLayout role="Passenger"><JourneyReviewsContent role="Passenger"/></DashboardLayout>}/><Route path="/dashboard/driver" element={<DriverDashboard/>}/><Route path="/dashboard/driver/profile" element={<DashboardLayout role="Driver"><ProfileContent role="Driver"/></DashboardLayout>}/><Route path="/dashboard/driver/bookings" element={<DashboardLayout role="Driver"><DriverBookingRequestsContent/></DashboardLayout>}/><Route path="/dashboard/driver/finance" element={<DashboardLayout role="Driver"><DriverFinanceContent/></DashboardLayout>}/><Route path="/dashboard/driver/messages" element={<DashboardLayout role="Driver"><MessagesContent role="Driver"/></DashboardLayout>}/><Route path="/dashboard/driver/notifications" element={<DashboardLayout role="Driver"><NotificationCenterContent role="Driver"/></DashboardLayout>}/><Route path="/dashboard/driver/safety" element={<DashboardLayout role="Driver"><SafetyCenterContent role="Driver"/></DashboardLayout>}/><Route path="/dashboard/driver/reviews" element={<DashboardLayout role="Driver"><JourneyReviewsContent role="Driver"/></DashboardLayout>}/><Route path="/dashboard/driver/journeys" element={<DashboardLayout role="Driver"><MyJourneysContent/></DashboardLayout>}/><Route path="/driver/verification" element={<DriverVerificationPage/>}/><Route path="/admin" element={<AdminDashboard/>}/><Route path="/admin/users" element={<DashboardLayout role="Admin"><AdminUsersContent/></DashboardLayout>}/><Route path="/admin/verification" element={<AdminVerificationPage/>}/><Route path="/admin/passenger-verification" element={<AdminPassengerVerificationPage/>}/><Route path="/admin/journeys" element={<DashboardLayout role="Admin"><AdminJourneysContent/></DashboardLayout>}/><Route path="/admin/bookings" element={<DashboardLayout role="Admin"><AdminBookingsContent/></DashboardLayout>}/><Route path="/admin/finance" element={<DashboardLayout role="Admin"><AdminExpenseLedgerContent/></DashboardLayout>}/><Route path="/admin/database-cleanup" element={<DashboardLayout role="Admin"><AdminDatabaseCleanupContent/></DashboardLayout>}/><Route path="/admin/safety" element={<DashboardLayout role="Admin"><AdminSafetyReportsContent/></DashboardLayout>}/>
     <Route path="*" element={<NotFound/>}/>
   </Routes></BrowserRouter>;

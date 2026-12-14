@@ -2,6 +2,7 @@ import re
 from datetime import timedelta
 from django.contrib.auth.hashers import make_password
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -382,3 +383,101 @@ class WorkspaceRoleSwitchTests(APITestCase):
         self.assertEqual(response.status_code, 403)
         admin.refresh_from_db()
         self.assertEqual(admin.role, User.Role.ADMIN)
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    PASSWORD_RESET_FRONTEND_URL="https://waytogether.example",
+    PASSWORD_RESET_TIMEOUT=3600,
+    DEFAULT_FROM_EMAIL="no-reply@waytogether.example",
+)
+class PasswordResetTests(APITestCase):
+    def setUp(self):
+        # DRF throttles use the shared cache; clear it so other API tests cannot
+        # consume this class's password-reset request allowance.
+        cache.clear()
+        self.user = User.objects.create_user(
+            email="reset-user@example.com",
+            first_name="Way",
+            password="A-Strong-Unique-Password-928!",
+            is_active=True,
+        )
+
+    def test_request_uses_same_response_for_existing_and_unknown_email(self):
+        existing = self.client.post(
+            "/api/v1/auth/password-reset/request/",
+            {"email": self.user.email},
+            format="json",
+        )
+        unknown = self.client.post(
+            "/api/v1/auth/password-reset/request/",
+            {"email": "not-registered@example.com"},
+            format="json",
+        )
+        self.assertEqual(existing.status_code, 200)
+        self.assertEqual(unknown.status_code, 200)
+        self.assertEqual(existing.data, unknown.data)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("https://waytogether.example/reset-password?uid=", mail.outbox[0].body)
+
+    def test_valid_reset_changes_password_and_token_cannot_be_reused(self):
+        self.client.post(
+            "/api/v1/auth/password-reset/request/",
+            {"email": self.user.email},
+            format="json",
+        )
+        match = re.search(r"/reset-password\?uid=([^&\s]+)&token=([^\s]+)", mail.outbox[0].body)
+        self.assertIsNotNone(match)
+        uid, token = match.groups()
+        payload = {
+            "uid": uid,
+            "token": token,
+            "password": "Another-Strong-Password-482!",
+            "password_confirm": "Another-Strong-Password-482!",
+        }
+        response = self.client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            payload,
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(payload["password"]))
+
+        reused = self.client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            payload,
+            format="json",
+        )
+        self.assertEqual(reused.status_code, 400)
+
+    def test_password_confirmation_must_match(self):
+        response = self.client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            {
+                "uid": "MQ",
+                "token": "invalid",
+                "password": "Another-Strong-Password-482!",
+                "password_confirm": "Different-Strong-Password-482!",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("do not match", response.data["detail"])
+
+    def test_invalid_token_is_rejected(self):
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        response = self.client.post(
+            "/api/v1/auth/password-reset/confirm/",
+            {
+                "uid": urlsafe_base64_encode(force_bytes(self.user.pk)),
+                "token": "not-a-valid-token",
+                "password": "Another-Strong-Password-482!",
+                "password_confirm": "Another-Strong-Password-482!",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("invalid or expired", response.data["detail"])

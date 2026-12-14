@@ -4,6 +4,8 @@ from .views import (
     CurrentUserView,
     SwitchRoleView,
     LoginView,
+    PasswordResetRequestView,
+    PasswordResetConfirmView,
     RefreshView,
     RegisterView,
     VerificationConfirmView,
@@ -19,6 +21,8 @@ from rest_framework_simplejwt.views import TokenBlacklistView
 urlpatterns = [
     path("register/", RegisterView.as_view(), name="register"),
     path("login/", LoginView.as_view(), name="login"),
+    path("password-reset/request/", PasswordResetRequestView.as_view(), name="password-reset-request"),
+    path("password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
     path("token/refresh/", RefreshView.as_view(), name="token-refresh"),
     path("token/blacklist/", TokenBlacklistView.as_view(), name="token-blacklist"),
     path("verification/request/", VerificationRequestView.as_view(), name="verification-request"),

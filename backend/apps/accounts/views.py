@@ -1,11 +1,16 @@
 import mimetypes
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, password_validation
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -146,6 +151,76 @@ class LoginView(TokenObtainPairView):
 class RefreshView(TokenRefreshView):
     permission_classes = [AllowAny]
     throttle_scope = "login"
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        # Always return the same response so callers cannot discover registered accounts.
+        generic_detail = "If an active account exists for that email, a password reset link will be sent."
+        if not email:
+            return Response({"detail": generic_detail})
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            frontend_url = settings.PASSWORD_RESET_FRONTEND_URL.rstrip("/")
+            reset_url = f"{frontend_url}/reset-password?uid={uid}&token={token}"
+            message = (
+                f"Hello {user.first_name or 'there'},\n\n"
+                "We received a request to reset your WayTogether password. "
+                "Use the secure link below to choose a new password. This link expires after one hour "
+                "and can only be used once.\n\n"
+                f"{reset_url}\n\n"
+                "If you did not request this change, you can ignore this email. Your password will remain unchanged.\n\n"
+                "WayTogether Support"
+            )
+            send_mail(
+                subject="Reset your WayTogether password",
+                message=message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=True,
+            )
+        return Response({"detail": generic_detail})
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        uid = str(request.data.get("uid", "")).strip()
+        token = str(request.data.get("token", "")).strip()
+        password = request.data.get("password", "")
+        password_confirm = request.data.get("password_confirm", "")
+
+        if not uid or not token or not isinstance(password, str) or not isinstance(password_confirm, str):
+            return Response({"detail": "The reset link or password details are invalid."}, status=status.HTTP_400_BAD_REQUEST)
+        if password != password_confirm:
+            return Response({"detail": "The passwords do not match."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response({"detail": "This reset link is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not default_token_generator.check_token(user, token):
+            return Response({"detail": "This reset link is invalid or expired."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            password_validation.validate_password(password, user=user)
+        except DjangoValidationError as exc:
+            return Response({"password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        return Response({"detail": "Your password has been reset. You can now sign in with your new password."})
 
 
 class SwitchRoleView(APIView):
