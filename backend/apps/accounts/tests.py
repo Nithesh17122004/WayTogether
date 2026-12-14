@@ -2,6 +2,7 @@ import re
 from datetime import timedelta
 from django.contrib.auth.hashers import make_password
 from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -392,6 +393,9 @@ class WorkspaceRoleSwitchTests(APITestCase):
 )
 class PasswordResetTests(APITestCase):
     def setUp(self):
+        # DRF throttles use the shared cache; clear it so other API tests cannot
+        # consume this class's password-reset request allowance.
+        cache.clear()
         self.user = User.objects.create_user(
             email="reset-user@example.com",
             first_name="Way",
