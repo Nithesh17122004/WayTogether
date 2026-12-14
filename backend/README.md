@@ -29,8 +29,14 @@ All endpoints are prefixed with `/api/v1/auth/`.
 | POST | `verification/request/` | Request email or phone OTP |
 | POST | `verification/confirm/` | Confirm a six-digit OTP |
 | POST | `login/` | Obtain JWT access and refresh tokens |
+| POST | `password-reset/request/` | Send a time-limited password reset link without revealing account existence |
+| POST | `password-reset/confirm/` | Validate the single-use token and set a new password |
 | POST | `token/refresh/` | Refresh an access token |
 | GET | `me/` | Read the authenticated profile |
+
+### Password recovery
+
+Set `PASSWORD_RESET_FRONTEND_URL` to the public HTTPS website origin in production. Configure the existing SMTP environment variables (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and `DEFAULT_FROM_EMAIL`) so reset messages can be delivered. Reset links expire after one hour, are single-use, and the request endpoint returns the same message for known and unknown addresses. The API applies a five-requests-per-hour throttle.
 
 ## Driver and vehicle verification API (Phase 4)
 
