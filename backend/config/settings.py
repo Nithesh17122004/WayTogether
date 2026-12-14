@@ -245,7 +245,7 @@ if EMAIL_PROVIDER == "resend" and (not RESEND_API_KEY or not RESEND_FROM_EMAIL):
     raise ImproperlyConfigured(
         "Set RESEND_API_KEY and RESEND_FROM_EMAIL before enabling EMAIL_PROVIDER=resend."
     )
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or (
+PASSWORD_RESET_FRONTEND_URL = os.getenv(\n    "PASSWORD_RESET_FRONTEND_URL",\n    CORS_ALLOWED_ORIGINS[0] if CORS_ALLOWED_ORIGINS else "http://localhost:5173",\n).strip().rstrip("/")\nPASSWORD_RESET_TIMEOUT = 3600\nDEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or (
     f"WayTogether <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "WayTogether <no-reply@waytogether.in>"
 )
 # Console OTP logging is always disabled outside DEBUG, even if a stale env value says true.
@@ -266,6 +266,7 @@ REST_FRAMEWORK = {
         "register": "5/hour",
         "login": "10/minute",
         "otp": "5/hour",
+        "password_reset": "5/hour",
         "map_search": "30/minute",
         "route_preview": "30/minute",
         "booking_request": "10/hour",
